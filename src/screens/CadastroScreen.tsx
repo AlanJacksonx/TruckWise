@@ -7,7 +7,7 @@ import {styles} from '../styles';
 type Props = NativeStackScreenProps<RootStackParamList, 'Cadastro'>;
 
 
-export default function CadastroScreen({ navigation }: Props) {
+export function CadastroScreen({ navigation }: Props) {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [cpf, setCpf] = useState('');
@@ -72,7 +72,7 @@ export default function CadastroScreen({ navigation }: Props) {
       </Pressable>
 
       <Pressable style={styles.botaoSecundario} onPress={() => navigation.goBack()}>
-        <Text style={styles.botaoSecundarioTexto}>Voltar sem salvar</Text>
+        <Text style={styles.botaoSecundarioTexto}>Cancelar</Text>
       </Pressable>
     </View>
     );

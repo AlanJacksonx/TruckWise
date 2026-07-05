@@ -1,66 +1,75 @@
+import React from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { InicioScreen } from '../screens/InicioScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
-import  CadastroScreen  from '../screens/CadastroScreen';
-import  EntrarScreen  from '../screens/EntrarScreen';
-import  InicioScreen  from '../screens/InicioScreen';
-import  MapaScreen  from '../screens/MapaScreen';
+import { AlertasScreen } from '../screens/AlertasScreen';
+import { MapaScreen } from '../screens/MapaScreen';
 
 export type RootTabParamList = {
-  Dashboard: undefined;
-  Cadastro: undefined;
-  Entrar: undefined;
   Inicio: undefined;
+  Dashboard: undefined;
+  Alertas: undefined;
   Mapa: undefined;
 };
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
-function obterIcone(nomeRota: keyof RootTabParamList, focused: boolean) {
-  if (nomeRota === 'Dashboard') {
-    return focused ? 'home' : 'home-outline';
-  }
-  if (nomeRota === 'Cadastro') {
-    return focused ? 'person-add' : 'person-add-outline';
-  }
-  if (nomeRota === 'Entrar') {
-    return focused ? 'log-in' : 'log-in-outline';
-  }
-  if (nomeRota === 'Inicio') {
-    return focused ? 'play' : 'play-outline';
-  }
-  if (nomeRota === 'Mapa') {
-    return focused ? 'map' : 'map-outline';
-  }
-  return focused ? 'bar-chart' : 'bar-chart-outline';
+const iconesMapeados: Record<keyof RootTabParamList, { focus: string; outline: string }> = {
+  Inicio: { focus: 'home', outline: 'home-outline' },
+  Dashboard: { focus: 'grid', outline: 'grid-outline' },
+  Alertas: { focus: 'notifications', outline: 'notifications-outline' },
+  Mapa: { focus: 'map', outline: 'map-outline' },
+};
+
+function obterIcone(nomeRota: keyof RootTabParamList, focused: boolean): keyof typeof Ionicons.glyphMap {
+  const icone = iconesMapeados[nomeRota];
+  return (focused ? icone.focus : icone.outline) as keyof typeof Ionicons.glyphMap;
 }
 
 export function AppTabs() {
   return (
     <Tab.Navigator
-      initialRouteName="Dashboard"
+      initialRouteName="Inicio"
       screenOptions={({ route }) => ({
         headerStyle: { backgroundColor: '#0f172a' },
         headerTintColor: '#f8fafc',
         tabBarActiveTintColor: '#0f766e',
         tabBarInactiveTintColor: '#64748b',
-        tabBarStyle: { height: 62, paddingBottom: 8, paddingTop: 6 },
+        tabBarStyle: { 
+          height: 62, 
+          paddingBottom: 8, 
+          paddingTop: 6 
+        },
         tabBarIcon: ({ focused, color, size }) => (
           <Ionicons
-            name={obterIcone(route.name as keyof RootTabParamList, focused)}
+            name={obterIcone(route.name, focused)}
             color={color}
             size={size}
           />
         ),
       })}
-      >
-        <Tab.screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />
-        <Tab.screen name="Cadastro" component={CadastroScreen} options={{ title: 'Cadastro' }} />
-        <Tab.screen name="Entrar" component={EntrarScreen} options={{ title: 'Entrar' }} />
-        <Tab.screen name="Inicio" component={InicioScreen} options={{ title: 'Inicio' }} />
-        <Tab.screen name="Mapa" component={MapaScreen} options={{ title: 'Mapa' }} />
-
-
-      </Tab.Navigator>
+    >
+      <Tab.Screen 
+        name="Inicio" 
+        component={InicioScreen} 
+        options={{ title: 'Início' }} 
+      />
+      <Tab.Screen 
+        name="Dashboard" 
+        component={DashboardScreen} 
+        options={{ title: 'Painel' }} 
+      />
+      <Tab.Screen 
+        name="Alertas" 
+        component={AlertasScreen} 
+        options={{ title: 'Alertas' }} 
+      />
+      <Tab.Screen 
+        name="Mapa" 
+        component={MapaScreen} 
+        options={{ title: 'Mapa' }} 
+      />
+    </Tab.Navigator>
   );
 }

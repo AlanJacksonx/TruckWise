@@ -31,7 +31,7 @@ function validar(dados: FormData): FormErrors {
   return errors;
 }
 
-export default function EntrarScreen() {
+export function EntrarScreen() {
   const [form, setForm] = useState<FormData>({
     nome: '',
     email: '',
