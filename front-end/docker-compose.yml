@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    container_name: truck-wise
+    ports:
+      - "8081:8081"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm run start:dev
