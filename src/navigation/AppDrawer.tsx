@@ -1,75 +1,37 @@
+import React from 'react';
+import { createDrawerNavigator } from '@react-navigation/drawer';
+import { AppTabs } from './AppTabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { InicioScreen } from '../screens/InicioScreen';
-import { DashboardScreen } from '../screens/DashboardScreen';
-import { AlertasScreen } from '../screens/AlertasScreen';
-import { MapaScreen } from '../screens/MapaScreen';
-
-
-export type RootTabParamList = {
-  Inicio: undefined;
-  Dashboard: undefined;
-  Alertas: undefined;
-  Mapa: undefined;
+import { styles } from '../styles'; 
+export type RootDrawerParamList = {
+  HomeTabs: undefined;
 };
 
-const Tab = createBottomTabNavigator<RootTabParamList>();
+const Drawer = createDrawerNavigator<RootDrawerParamList>();
 
-const iconesMapeados: Record<keyof RootTabParamList, { focus: string; outline: string }> = {
-  Inicio: { focus: 'home', outline: 'home-outline' },
-  Dashboard: { focus: 'grid', outline: 'grid-outline' },
-  Alertas: { focus: 'notifications', outline: 'notifications-outline' },
-  Mapa: { focus: 'map', outline: 'map-outline' },
-};
-
-function obterIcone(nomeRota: keyof RootTabParamList, focused: boolean): keyof typeof Ionicons.glyphMap {
-  const icone = iconesMapeados[nomeRota];
-  return (focused ? icone.focus : icone.outline) as keyof typeof Ionicons.glyphMap;
-}
-
-export function AppTabs() {
+export function AppDrawer() {
   return (
-    <Tab.Navigator
-      initialRouteName="Inicio"
-      screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: '#0f172a' },
+    <Drawer.Navigator
+      screenOptions={{
+        headerStyle: styles.header,        
         headerTintColor: '#f8fafc',
-        tabBarActiveTintColor: '#0f766e',
-        tabBarInactiveTintColor: '#64748b',
-        tabBarStyle: { 
-          height: 62, 
-          paddingBottom: 8, 
-          paddingTop: 6 
-        },
-        tabBarIcon: ({ focused, color, size }) => (
-          <Ionicons
-            name={obterIcone(route.name, focused)}
-            color={color}
-            size={size}
-          />
-        ),
-      })}
+        drawerStyle: styles.drawer,        
+        drawerActiveTintColor: '#0f766e',
+        drawerInactiveTintColor: '#64748b',
+        sceneContainerStyle: styles.container, 
+      }}
     >
-      <Tab.Screen 
-        name="Inicio" 
-        component={InicioScreen} 
-        options={{ title: 'Início' }} 
+      <Drawer.Screen 
+        name="HomeTabs" 
+        component={AppTabs} 
+        options={{ 
+          title: 'Início',
+          headerShown: false, 
+          drawerIcon: ({ color, size }: { color: string; size: number }) => (
+            <Ionicons name="home-outline" color={color} size={size} />
+          )
+        }} 
       />
-      <Tab.Screen 
-        name="Dashboard" 
-        component={DashboardScreen} 
-        options={{ title: 'Painel' }} 
-      />
-      <Tab.Screen 
-        name="Alertas" 
-        component={AlertasScreen} 
-        options={{ title: 'Alertas' }} 
-      />
-      <Tab.Screen 
-        name="Mapa" 
-        component={MapaScreen} 
-        options={{ title: 'Mapa' }} 
-      />
-    </Tab.Navigator>
+    </Drawer.Navigator>
   );
 }

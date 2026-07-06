@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, ActivityIndicator } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import * as Location from 'expo-location';
@@ -16,21 +16,27 @@ export function MapaScreen() {
 
   useEffect(() => {
     async function obterLocalizacaoAtual() {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      
-      if (status !== 'granted') {
-        setMensagemErro('Permissão de acesso à localização foi negada.');
-        return;
-      }
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        
+        if (status !== 'granted') {
+          setMensagemErro('Permissão de acesso à localização foi negada.');
+          return;
+        }
 
-      const dadosLocalizacao = await Location.getCurrentPositionAsync({});
-      
-      setLocalizacao({
-        latitude: dadosLocalizacao.coords.latitude,
-        longitude: dadosLocalizacao.coords.longitude,
-        latitudeDelta: 0.01, 
-        longitudeDelta: 0.01,
-      });
+        const dadosLocalizacao = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        
+        setLocalizacao({
+          latitude: dadosLocalizacao.coords.latitude,
+          longitude: dadosLocalizacao.coords.longitude,
+          latitudeDelta: 0.0122, 
+          longitudeDelta: 0.0121,
+        });
+      } catch (error) {
+        setMensagemErro('Não foi possível obter a localização atual.');
+      }
     }
 
     obterLocalizacaoAtual();
@@ -62,8 +68,7 @@ export function MapaScreen() {
           initialRegion={localizacao}
           showsUserLocation={true}
           showsMyLocationButton={true}
-        >
-          {/* Exemplo de Marcador (Pin) fixo ou customizado no mapa */}
+          >
           <Marker
             coordinate={{
               latitude: localizacao.latitude,
@@ -71,6 +76,7 @@ export function MapaScreen() {
             }}
             title="Sua Posição"
             description="Você está aqui!"
+            pinColor="#0f766e" 
           />
         </MapView>
       )}
@@ -81,7 +87,7 @@ export function MapaScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#0f172a',
   },
   mapa: {
     width: '100%',
@@ -91,17 +97,19 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#0f172a', 
     padding: 20,
   },
   textoCarregando: {
-    marginTop: 10,
-    color: '#64748b',
+    marginTop: 12,
+    color: '#94a3b8',
     fontSize: 16,
+    fontWeight: '500',
   },
   textoErro: {
     color: '#ef4444',
     fontSize: 16,
     textAlign: 'center',
+    fontWeight: '500',
   },
 });
