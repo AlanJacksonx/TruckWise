@@ -10,6 +10,6 @@ RUN npm install -g expo-cli
 
 COPY . .
 
-EXPOSE 8081
+EXPOSE 8085
 
 CMD ["npx", "expo", "start", "--host", "lan"]

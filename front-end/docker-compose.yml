@@ -1,10 +1,10 @@
 services:
-  api:
+  frontend:
     build: .
     container_name: truck-wise
     ports:
-      - "8081:8081"
+      - "8085:8085"
     volumes:
       - .:/app
       - /app/node_modules
-    command: npm run start:dev
+    command: npx expo start --web --port 8085
