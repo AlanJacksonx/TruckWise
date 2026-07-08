@@ -1,21 +1,22 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import React, { View, Text, Pressable } from 'react-native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@expo/vector-icons';
 import type { RootTabParamList } from '../navigation/AppTabs';
 import { styles } from '../styles'; 
+
 type Props = BottomTabScreenProps<RootTabParamList, 'Inicio'>;
 
 export function InicioScreen({ navigation }: Props) {
-  // Simulando dados que viriam do seu sistema futuramente
+  // Simulando dados que viriam do sistema futuramente
   const nomeUsuario = "Motorista"; 
   const rotaAtual = "Natal/RN ➔ Currais Novos/RN";
 
   return (
-    <ScrollView 
+    
+    <View 
       style={styles.container}
-      contentContainerStyle={styles.scrollContainer}
-      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.Container}
+      showsVerticallIndicator={false}
     >
       {/* 1. Cabeçalho de Boas-Vindas */}
       <View style={styles.cabecalho}>
@@ -32,7 +33,7 @@ export function InicioScreen({ navigation }: Props) {
           </View>
         </View>
         <Text style={styles.statusInfo}>{rotaAtual}</Text>
-        <Text style={styles.statusSubinfo}>Carga: Componentes LogiTruck Trio</Text>
+        <Text style={styles.statusSubinfo}>Carga: Carga</Text>
       </View>
 
       {/* 3. Seção de Acesso Rápido */}
@@ -75,6 +76,6 @@ export function InicioScreen({ navigation }: Props) {
         </View>
       </View>
 
-    </ScrollView>
+    </View>
   );
 }

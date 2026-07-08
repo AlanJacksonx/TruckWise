@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { styles } from '../styles';
 
 type FormData = {
   nome: string;
@@ -92,58 +93,12 @@ export function EntrarScreen() {
       />
       {erros.senha ? <Text style={styles.textoErro}>{erros.senha}</Text> : null}
 
-      <Pressable style={styles.botao} onPress={enviar}>
-        <Text style={styles.botaoTexto}>Entrar</Text>
+      <Pressable style={styles.botaoPrimario} onPress={enviar}>
+        <Text style={styles.botaoPrimarioTexto}>Entrar</Text>
       </Pressable>
     </View>
   );
 }
 
 
-
-
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  titulo: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  inputErro: {
-    borderColor: '#dc2626',
-  },
-  textoErro: {
-    color: '#dc2626',
-    fontSize: 12,
-    marginBottom: 2,
-  },
-  botao: {
-    marginTop: 10,
-    backgroundColor: '#0b413d',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  botaoTexto: {
-    color: '#ffffff',
-    fontWeight: '700',
-  },
-});
 

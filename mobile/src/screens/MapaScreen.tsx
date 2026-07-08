@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, ActivityIndicator } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
+import { styles } from '../styles';
 import * as Location from 'expo-location';
 
 interface Localizacao {
@@ -83,33 +84,3 @@ export function MapaScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0f172a',
-  },
-  mapa: {
-    width: '100%',
-    height: '100%',
-  },
-  containerCentralizado: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#0f172a', 
-    padding: 20,
-  },
-  textoCarregando: {
-    marginTop: 12,
-    color: '#94a3b8',
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  textoErro: {
-    color: '#ef4444',
-    fontSize: 16,
-    textAlign: 'center',
-    fontWeight: '500',
-  },
-});

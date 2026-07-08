@@ -22,7 +22,7 @@ export const styles = StyleSheet.create({
   },
 
   // ==========================================
-  // 2. LOGIN / ENTRAR
+  // 2. LOGIN / ENTRAR / Dashboard
   // ==========================================
   titulo: {
     fontSize: 22,
@@ -40,6 +40,15 @@ export const styles = StyleSheet.create({
     borderColor: '#334155',
     borderRadius: 10,
     backgroundColor: '#1e293b',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: '#f8fafc',
+  },
+  inputErro:{
+    borderWidth: 1,
+    borderColor: '#981e1e',
+    borderRadius: 10,
+    backgroundColor: '#441515',
     paddingHorizontal: 12,
     paddingVertical: 10,
     color: '#f8fafc',
@@ -174,7 +183,7 @@ export const styles = StyleSheet.create({
   },
 
   // ==========================================
-  // 5. ALERTASSCREEN
+  // 5. ALERTAS-SCREEN
   // ==========================================
   lista: {
     padding: 16,

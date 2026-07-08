@@ -7,7 +7,6 @@ export async function getDb() {
 
   database = await SQLite.openDatabaseAsync('truckwise.db');
 
-  // Criação da tabela de rotas com restrições e validações nativas
   await database.execAsync(`
     PRAGMA journal_mode = WAL;
 

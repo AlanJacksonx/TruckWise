@@ -22,11 +22,11 @@ export function AlertasScreen() {
       style={[styles.cardAlerta, { borderLeftColor: obterCorPrioridade(item.prioridade) }]}
       activeOpacity={0.7}
     >
-      <View style={styles.topoCard}>
-        <Text style={styles.tituloAlerta} numberOfLines={1}>{item.titulo}</Text>
+      <View style={styles.Card}>
+        <Text style={styles.tituloAlerta}>{item.titulo}</Text>
         <Text style={styles.horario}>{item.horario}</Text>
       </View>
-      <Text style={styles.descricao} numberOfLines={2}>
+      <Text style={styles.descricao}>
         {item.descricao}
       </Text>
     </TouchableOpacity>

@@ -1,4 +1,3 @@
-import React from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { InicioScreen } from '../screens/InicioScreen';

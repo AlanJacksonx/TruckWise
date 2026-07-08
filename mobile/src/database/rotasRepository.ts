@@ -1,6 +1,9 @@
 import { getDb } from './database';
 
-export type RotaStatus = 'pendente' | 'em_transito' | 'concluida';
+export type RotaStatus = 
+  |'pendente' 
+  | 'em_transito' 
+  | 'concluida';
 
 export type Rota = {
   id: number;
@@ -11,16 +14,25 @@ export type Rota = {
   criadoEm: string;
 };
 
+
+type TotalRow = {
+  total: number;
+};
+
+export const rotasIniciais = [
+  { descricao: 'Entrega Matriz', origem: 'Parnamirim/RN', destino: 'Currais Novos/RN', status: 'em_transito' },
+  { descricao: 'Carga Industrial', origem: 'Natal/RN', destino: 'Mossoró/RN', status: 'pendente' }
+  ];
+
+
 export async function prepararDadosIniciais() {
   const db = await getDb();
-  const resultado = await db.getFirstAsync<{ total: number }>('SELECT COUNT(*) AS total FROM rotas');
+
+  const resultado = await db.getFirstAsync<TotalRow>('SELECT COUNT(*) AS total FROM rotas'
+    
+  );
 
   if (resultado && resultado.total > 0) return;
-
-  const rotasIniciais = [
-    { descricao: 'Entrega Matriz', origem: 'Parnamirim/RN', destino: 'Currais Novos/RN', status: 'em_transito' },
-    { descricao: 'Carga Industrial', origem: 'Natal/RN', destino: 'Mossoró/RN', status: 'pendente' }
-  ];
 
   for (const rota of rotasIniciais) {
     await db.runAsync(

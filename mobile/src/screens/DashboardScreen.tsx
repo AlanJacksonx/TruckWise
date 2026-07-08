@@ -9,17 +9,16 @@ type Props = BottomTabScreenProps<RootTabParamList, 'Dashboard'>;
 export function DashboardScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.titulo}>Painel operacional</Text>
-      
+      <Text style={styles.titulo}>Painel</Text>
       <Text style={styles.subtitulo}>
         Use as abas para alternar as áreas principais e abra o menu lateral para configurações.
       </Text>
 
       <Pressable
         style={styles.botaoPrimario}
-        onPress={() => navigation.navigate('Atendimentos' as any)}
+        onPress={() => navigation.navigate('Alertas')}
       >
-        <Text style={styles.botaoPrimarioTexto}>Ir para Atendimentos</Text>
+        <Text style={styles.botaoPrimarioTexto}>Ir para Alertas</Text>
       </Pressable>
 
       <Pressable
