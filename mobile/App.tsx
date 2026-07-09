@@ -1,5 +1,13 @@
-import { RootNavigator } from './src/navigation/RootNavigator';
+import { StatusBar } from 'expo-status-bar';
+import RootNavigator from './src/navigation/RootNavigator';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 export default function App() {
-  return <RootNavigator />;
+  return (
+    <SafeAreaProvider>
+      {/* StatusBar style="light" para combinar com nosso Dark Mode */}
+      <StatusBar style="light" />
+      <RootNavigator />
+    </SafeAreaProvider>
+  );
 }

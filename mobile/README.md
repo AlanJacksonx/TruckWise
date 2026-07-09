@@ -1,1 +1,0 @@
-# Rastreamento-e-Medi-o-de-Carga-Inteligente

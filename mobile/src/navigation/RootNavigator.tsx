@@ -1,10 +1,27 @@
+import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { AppDrawer } from './AppDrawer'; 
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-export function RootNavigator() {
+import LoginScreen from '../screens/auth/LoginScreen';
+import DriverTabs from './DriverTabs';
+import AdminTabs from './AdminTabs';
+import ReportsScreen from '../screens/admin/ReportsScreen';
+import VehicleScreen from '../screens/driver/VehicleScreen';
+import PreferencesScreen from '../screens/driver/PreferencesScreen';
+
+const Stack = createNativeStackNavigator();
+
+export default function RootNavigator() {
   return (
     <NavigationContainer>
-      <AppDrawer />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="DriverTabs" component={DriverTabs} />
+        <Stack.Screen name="AdminTabs" component={AdminTabs} />
+        <Stack.Screen name="Vehicle" component={VehicleScreen} />
+        <Stack.Screen name="Preferences" component={PreferencesScreen} />
+        <Stack.Screen name="Reports" component={ReportsScreen} />
+      </Stack.Navigator>
     </NavigationContainer>
   );
 }
