@@ -1,0 +1,230 @@
+import os
+
+# Estrutura do projeto com o conteúdo de cada arquivo
+project_files = {
+    "ai/requirements.txt": """fastapi==0.111.0
+uvicorn==0.29.0
+python-multipart==0.0.9
+pydantic==2.7.1
+opencv-python-headless==4.9.0.80
+numpy==1.26.4
+torch==2.3.0
+torchvision==0.18.0
+""",
+
+    "ai/Dockerfile": """FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /code
+
+RUN apt-get update && apt-get install -y \\
+    libglib2.0-0 libsm6 libxext6 libxrender-dev \\
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /code/
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY ./app /code/app
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+""",
+
+    "ai/docker-compose.yml": """version: '3.8'
+
+services:
+  truckwise-ai:
+    build: .
+    container_name: truckwise_ai_service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/code/app
+    restart: unless-stopped
+""",
+
+    "ai/app/__init__.py": "",
+    
+    "ai/app/services/__init__.py": "",
+    
+    "ai/app/models/__init__.py": "",
+    
+    "ai/app/utils/__init__.py": "",
+    
+    "ai/app/schemas/__init__.py": "",
+
+    "ai/app/schemas/responses.py": """from pydantic import BaseModel, Field
+from datetime import datetime, timezone
+
+class HealthResponse(BaseModel):
+    status: str = "online"
+
+class CargoPredictionResponse(BaseModel):
+    hasCargo: bool = Field(..., description="Indica se existe carga no compartimento")
+    occupancyPercentage: int = Field(..., ge=0, le=100, description="Percentual estimado de ocupação (0-100)")
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Nível de confiança da predição")
+    timestamp: str = Field(..., description="Timestamp da análise no formato ISO 8601")
+
+    @classmethod
+    def create_with_timestamp(cls, has_cargo: bool, occupancy: int, confidence: float):
+        now_iso = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        return cls(
+            hasCargo=has_cargo,
+            occupancyPercentage=occupancy,
+            confidence=confidence,
+            timestamp=now_iso
+        )
+""",
+
+    "ai/app/utils/image_processing.py": """import cv2
+import numpy as np
+from fastapi import UploadFile
+
+async def read_imagefile(file: UploadFile) -> np.ndarray:
+    contents = await file.read()
+    nparr = np.frombuffer(contents, np.uint8)
+    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    return img
+
+def is_infrared(image: np.ndarray) -> bool:
+    if len(image.shape) < 3:
+        return True
+    
+    b, g, r = cv2.split(image)
+    diff_rg = cv2.absdiff(r, g)
+    diff_gb = cv2.absdiff(g, b)
+    
+    if np.mean(diff_rg) < 5 and np.mean(diff_gb) < 5:
+        return True
+    return False
+
+def preprocess_image(image: np.ndarray):
+    resized = cv2.resize(image, (640, 640))
+    return resized
+""",
+
+    "ai/app/models/yolov8_placeholder.py": """# Arquivo reservado para a futura classe de integração com o YOLOv8/v9
+# Exemplo futuro:
+# from ultralytics import YOLO
+#
+# class CargoDetector:
+#     def __init__(self, weights_path):
+#         self.model = YOLO(weights_path)
+#     ...
+""",
+
+    "ai/app/predictor.py": """import numpy as np
+import cv2
+from app.utils.image_processing import is_infrared
+
+class CargoPredictor:
+    def __init__(self):
+        self.model_loaded = True 
+
+    def predict(self, image: np.ndarray) -> dict:
+        is_ir = is_infrared(image)
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+        edges = cv2.Canny(blurred, 50, 150)
+        
+        edge_density = np.sum(edges > 0) / (edges.shape[0] * edges.shape[1])
+        simulated_occupancy = min(max(int((edge_density - 0.01) * 1000), 0), 100)
+        
+        has_cargo = simulated_occupancy > 15
+        confidence = 0.85 if is_ir else 0.94
+        
+        if not has_cargo:
+            simulated_occupancy = 0
+            confidence = 0.99
+
+        return {
+            "has_cargo": has_cargo,
+            "occupancy": simulated_occupancy,
+            "confidence": round(confidence, 2)
+        }
+
+predictor_instance = CargoPredictor()
+""",
+
+    "ai/app/services/cargo_service.py": """import numpy as np
+from app.predictor import predictor_instance
+from app.schemas.responses import CargoPredictionResponse
+
+def analyze_cargo_image(image: np.ndarray) -> CargoPredictionResponse:
+    prediction_result = predictor_instance.predict(image)
+    
+    response = CargoPredictionResponse.create_with_timestamp(
+        has_cargo=prediction_result["has_cargo"],
+        occupancy=prediction_result["occupancy"],
+        confidence=prediction_result["confidence"]
+    )
+    
+    return response
+""",
+
+    "ai/app/main.py": """from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from app.schemas.responses import HealthResponse, CargoPredictionResponse
+from app.utils.image_processing import read_imagefile
+from app.services.cargo_service import analyze_cargo_image
+import uvicorn
+
+app = FastAPI(
+    title="Truck Wise AI - Cargo Monitoring",
+    description="API de Visão Computacional para análise de carga de caminhões via imagens RGB/IR.",
+    version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/health", response_model=HealthResponse, tags=["System"])
+async def health_check():
+    return HealthResponse(status="online")
+
+@app.post("/predict", response_model=CargoPredictionResponse, tags=["Inference"])
+async def predict_cargo(file: UploadFile = File(...)):
+    if not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="O arquivo enviado não é uma imagem válida.")
+    
+    try:
+        image = await read_imagefile(file)
+        if image is None:
+            raise ValueError("Não foi possível decodificar a imagem.")
+            
+        result = analyze_cargo_image(image)
+        return result
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro interno ao processar a imagem: {str(e)}")
+
+if __name__ == "__main__":
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
+"""
+}
+
+def create_project():
+    print("Iniciando a criação do projeto Truck Wise AI...")
+    for filepath, content in project_files.items():
+        # Cria os diretórios necessários
+        directory = os.path.dirname(filepath)
+        if directory and not os.path.exists(directory):
+            os.makedirs(directory)
+            
+        # Cria e escreve no arquivo
+        with open(filepath, "w", encoding="utf-8") as f:
+            f.write(content)
+        print(f"✔️ Criado: {filepath}")
+        
+    print("\\n🚀 Projeto criado com sucesso! Para iniciar, entre na pasta 'ai' e rode o docker-compose.")
+
+if __name__ == "__main__":
+    create_project()

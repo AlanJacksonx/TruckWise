@@ -1,68 +1,125 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../theme/colors';
-import { AlertTriangle, MapPin } from 'lucide-react-native';
+import { themes } from '../../theme/colors';
+import { useAuth } from '../../contexts/AuthContext';
+import { getAdminAlertsStyles } from '../../styles/admin/AdminAlertsStyles';
+import { AlertTriangle, Info, ShieldCheck, MapPin } from 'lucide-react-native';
+import { apiFetch } from '../../services/api';
+
+const formatTime = (isoString?: string) => {
+  if (!isoString) return 'Agora mesmo';
+  const date = new Date(isoString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  if (isNaN(diffMs)) return 'Agora mesmo';
+  
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+
+  if (diffMins < 1) return 'Agora mesmo';
+  if (diffMins < 60) return `Há ${diffMins} min`;
+  if (diffHours < 24) return `Há ${diffHours}h`;
+  return 'Há ' + Math.floor(diffHours / 24) + ' dias';
+};
 
 export default function AdminAlertsScreen() {
   const insets = useSafeAreaInsets();
+  const [alerts, setAlerts] = React.useState<any[]>([]);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const { preferences } = useAuth();
+  const theme = themes[preferences.theme];
+  const styles = getAdminAlertsStyles(theme);
+
+  const fetchAlerts = async () => {
+    try {
+      const data = await apiFetch('/alerts');
+      if (data) {
+        setAlerts(data);
+        
+        // Mark unread alerts as read for the admin
+        const unreadIds = data.filter((a: any) => !a.isRead).map((a: any) => a.id);
+        for (const id of unreadIds) {
+          apiFetch(`/alerts/${id}/read`, { method: 'PUT' }).catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchAlerts();
+    setRefreshing(false);
+  };
+
+  React.useEffect(() => {
+    fetchAlerts();
+  }, []);
+
+  const getIcon = (type: string) => {
+    if (type === 'danger') return <AlertTriangle color={theme.status.danger} size={24} />;
+    if (type === 'warning') return <AlertTriangle color={theme.status.warning} size={24} />;
+    if (type === 'success') return <ShieldCheck color={theme.status.success} size={24} />;
+    return <Info color={theme.primary} size={24} />;
+  };
+
+  const getCardStyle = (type: string) => {
+    if (type === 'danger') return { borderColor: theme.status.danger, backgroundColor: theme.surface };
+    if (type === 'warning') return { borderColor: theme.status.warning, backgroundColor: theme.surface };
+    if (type === 'success') return { borderColor: theme.status.success, backgroundColor: theme.surface };
+    return { borderColor: theme.border, backgroundColor: theme.surface };
+  };
+
+  const getIconContainerStyle = (type: string) => {
+    if (type === 'danger') return { backgroundColor: 'rgba(247, 90, 104, 0.1)' };
+    if (type === 'warning') return { backgroundColor: 'rgba(251, 169, 76, 0.1)' };
+    if (type === 'success') return { backgroundColor: 'rgba(0, 219, 153, 0.1)' };
+    return { backgroundColor: 'rgba(225, 225, 230, 0.1)' };
+  };
 
   return (
-    <ScrollView 
-      style={[styles.container, { paddingTop: Math.max(insets.top + 16, 32) }]}
-      contentContainerStyle={{ paddingBottom: 100 }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.headerArea}>
-        <Text style={styles.header}>Alertas Globais</Text>
-        <Text style={styles.subtitle}>Notificações críticas de toda a frota</Text>
-      </View>
+      <ScrollView 
+        style={styles.container}
+        contentContainerStyle={{ paddingTop: Math.max(insets.top + 16, 32), paddingBottom: 100 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />}
+      >
+        <View style={styles.headerArea}>
+          <Text style={styles.header}>Alertas Globais</Text>
+          <Text style={styles.subtitle}>Notificações críticas de toda a frota</Text>
+        </View>
 
-      <Text style={styles.sectionTitle}>Hoje</Text>
+        <Text style={styles.sectionTitle}>Recentes</Text>
 
-      <View style={[styles.alertCard, { borderColor: 'rgba(247, 90, 104, 0.4)', backgroundColor: '#180C0E' }]}>
-        <View style={[styles.iconContainer, { backgroundColor: 'rgba(247, 90, 104, 0.1)' }]}>
-          <AlertTriangle color={colors.status.danger} size={24} />
-        </View>
-        <View style={styles.alertContent}>
-          <View style={styles.titleRow}>
-            <Text style={[styles.alertTitle, { color: colors.status.danger }]}>Desvio de Rota</Text>
-            <Text style={styles.timeText}>Agora</Text>
-          </View>
-          <Text style={styles.alertText}>João Emanuel saiu da rota estipulada em 5km na BR-101. Análise de IA requer atenção.</Text>
-        </View>
-      </View>
-      
-      <View style={[styles.alertCard, { borderColor: 'rgba(251, 169, 76, 0.4)', backgroundColor: '#18140C' }]}>
-        <View style={[styles.iconContainer, { backgroundColor: 'rgba(251, 169, 76, 0.1)' }]}>
-          <MapPin color={colors.status.warning} size={24} />
-        </View>
-        <View style={styles.alertContent}>
-          <View style={styles.titleRow}>
-            <Text style={styles.alertTitle}>Atraso Detectado</Text>
-            <Text style={styles.timeText}>Há 40 min</Text>
-          </View>
-          <Text style={styles.alertText}>Carlos Silva apresenta um atraso acumulado de 1h30 na entrega do CD São Paulo.</Text>
-        </View>
-      </View>
-      
-    </ScrollView>
+        {alerts.length === 0 ? (
+          <Text style={{ color: theme.textMuted, marginTop: 24, textAlign: 'center' }}>Nenhum alerta crítico no momento.</Text>
+        ) : (
+          alerts.map(alert => (
+            <View key={alert.id} style={[styles.alertCard, getCardStyle(alert.type)]}>
+              <View style={[styles.iconContainer, getIconContainerStyle(alert.type)]}>
+                {getIcon(alert.type)}
+              </View>
+              <View style={styles.alertContent}>
+                <View style={styles.titleRow}>
+                  <Text style={styles.alertTitle} numberOfLines={1}>{alert.title}</Text>
+                  <Text style={styles.timeText}>{formatTime(alert.createdAt)}</Text>
+                </View>
+                {alert.trip && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                    <MapPin color={theme.textMuted} size={12} style={{ marginRight: 4 }} />
+                    <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+                      {alert.trip.origin.split(',')[0]} → {alert.trip.destination.split(',')[0]}
+                    </Text>
+                  </View>
+                )}
+                <Text style={styles.alertText}>{alert.message}</Text>
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000000', paddingHorizontal: 24 },
-  headerArea: { marginBottom: 32 },
-  header: { color: '#FFFFFF', fontSize: 28, fontWeight: 'bold' },
-  subtitle: { color: colors.textMuted, fontSize: 14, marginTop: 4 },
-  
-  sectionTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold', marginBottom: 16 },
-  
-  alertCard: { flexDirection: 'row', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#29292E', backgroundColor: '#121214', marginBottom: 12 },
-  iconContainer: { marginRight: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: '#29292E', justifyContent: 'center', alignItems: 'center' },
-  alertContent: { flex: 1, justifyContent: 'center' },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  alertTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
-  timeText: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
-  alertText: { color: colors.textMuted, fontSize: 13, lineHeight: 20, fontWeight: '500' }
-});

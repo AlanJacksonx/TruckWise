@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  truckwise_postgres:
+    image: postgres:15
+    container_name: truckwise_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: truckwise
+      POSTGRES_PASSWORD: truckwise
+      POSTGRES_DB: truckwise
+    ports:
+      - "5432:5432"
+    volumes:
+      - truckwise_postgres_data:/var/lib/postgresql/data
+    networks:
+      - truckwise_net
+
+  truckwise_backend:
+    build: .
+    container_name: truckwise_backend
+    restart: always
+    depends_on:
+      - truckwise_postgres
+    environment:
+      DATABASE_URL: "postgresql://truckwise:truckwise@truckwise_postgres:5432/truckwise?schema=public"
+      AI_SERVICE_URL: "http://truckwise_ai_service:8000/predict"
+    ports:
+      - "3000:3000"
+    networks:
+      - truckwise_net
+
+volumes:
+  truckwise_postgres_data:
+
+networks:
+  truckwise_net:
+    driver: bridge
+  ia_net:
+    name: ia_truckwise_net
+    external: true

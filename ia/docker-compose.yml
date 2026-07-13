@@ -1,0 +1,16 @@
+services:
+  truckwise-ai:
+    build: .
+    image: truckwise-ai:latest
+    container_name: truckwise_ai_service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/code/app
+    restart: unless-stopped
+    networks:
+      - truckwise_net
+
+networks:
+  truckwise_net:
+    driver: bridge

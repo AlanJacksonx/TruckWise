@@ -1,21 +1,77 @@
-import React, { createContext, useState, useContext } from 'react';
+import React, { createContext, useState, useContext, useEffect } from 'react';
+import { apiFetch } from '../services/api';
 
 type TripContextData = {
   isTripActive: boolean;
-  startTrip: () => void;
-  endTrip: () => void;
+  currentTrip: any;
+  pastTrips: any[];
+  startTrip: () => Promise<void>;
+  endTrip: () => Promise<void>;
+  fetchTrips: () => Promise<void>;
+  isLoading: boolean;
 };
 
 const TripContext = createContext<TripContextData>({} as TripContextData);
 
 export const TripProvider: React.FC<{children: React.ReactNode}> = ({ children }) => {
   const [isTripActive, setIsTripActive] = useState(false);
+  const [currentTrip, setCurrentTrip] = useState<any>(null);
+  const [pastTrips, setPastTrips] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const startTrip = () => setIsTripActive(true);
-  const endTrip = () => setIsTripActive(false);
+  const fetchTrips = async () => {
+    try {
+      setIsLoading(true);
+      const data = await apiFetch('/trips');
+      if (data && Array.isArray(data)) {
+        const pending = data.find((t: any) => t.status === 'PENDING' || t.status === 'IN_PROGRESS');
+        const completed = data.filter((t: any) => t.status === 'COMPLETED' || t.status === 'CANCELLED');
+        
+        setCurrentTrip(pending || null);
+        setIsTripActive(pending?.status === 'IN_PROGRESS');
+        setPastTrips(completed);
+      }
+    } catch (error) {
+      console.error("Failed to fetch trips", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTrips();
+  }, []);
+
+  const startTrip = async () => {
+    if (!currentTrip) return;
+    try {
+      await apiFetch(`/trips/${currentTrip.id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'IN_PROGRESS' })
+      });
+      setIsTripActive(true);
+      setCurrentTrip({ ...currentTrip, status: 'IN_PROGRESS' });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const endTrip = async () => {
+    if (!currentTrip) return;
+    try {
+      await apiFetch(`/trips/${currentTrip.id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'COMPLETED' })
+      });
+      setIsTripActive(false);
+      fetchTrips();
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   return (
-    <TripContext.Provider value={{ isTripActive, startTrip, endTrip }}>
+    <TripContext.Provider value={{ isTripActive, currentTrip, pastTrips, startTrip, endTrip, fetchTrips, isLoading }}>
       {children}
     </TripContext.Provider>
   );

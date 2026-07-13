@@ -1,83 +1,124 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../theme/colors';
-import { AlertTriangle, Camera, Info, ShieldCheck } from 'lucide-react-native';
+import { themes } from '../../theme/colors';
+import { useAuth } from '../../contexts/AuthContext';
+import { getAlertsStyles } from '../../styles/driver/AlertsStyles';
+import { AlertTriangle, Info, ShieldCheck, Activity } from 'lucide-react-native';
+import { apiFetch } from '../../services/api';
+import { useTrip } from '../../contexts/TripContext';
+
+const formatTime = (isoString?: string) => {
+  if (!isoString) return 'Agora mesmo';
+  const date = new Date(isoString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  if (isNaN(diffMs)) return 'Agora mesmo';
+  
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+
+  if (diffMins < 1) return 'Agora mesmo';
+  if (diffMins < 60) return `Há ${diffMins} min`;
+  if (diffHours < 24) return `Há ${diffHours}h`;
+  return 'Há ' + Math.floor(diffHours / 24) + ' dias';
+};
 
 export default function AlertsScreen() {
   const insets = useSafeAreaInsets();
+  const [alerts, setAlerts] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const { preferences } = useAuth();
+  const theme = themes[preferences.theme];
+  const styles = getAlertsStyles(theme);
+
+  const { currentTrip, pastTrips } = useTrip();
+
+  const fetchAlerts = async () => {
+    try {
+      const data = await apiFetch('/alerts');
+      if (data) {
+        // Filter alerts to only show those belonging to the driver's current or past trips
+        const driverTripIds = [currentTrip?.id, ...pastTrips.map((t: any) => t.id)].filter(Boolean);
+        const filteredAlerts = data.filter((alert: any) => driverTripIds.includes(alert.tripId));
+        setAlerts(filteredAlerts);
+
+        // Mark unread alerts as read
+        const unreadIds = filteredAlerts.filter((a: any) => !a.isRead).map((a: any) => a.id);
+        for (const id of unreadIds) {
+          apiFetch(`/alerts/${id}/read`, { method: 'PUT' }).catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchAlerts();
+    setRefreshing(false);
+  };
+
+  useEffect(() => {
+    fetchAlerts();
+  }, [currentTrip, pastTrips]);
+
+  const getIcon = (type: string) => {
+    if (type === 'danger') return <AlertTriangle color={theme.status.danger} size={24} />;
+    if (type === 'warning') return <AlertTriangle color={theme.status.warning} size={24} />;
+    if (type === 'success') return <ShieldCheck color={theme.status.success} size={24} />;
+    return <Info color={theme.primary} size={24} />;
+  };
+
+  const getCardStyle = (type: string) => {
+    if (type === 'danger') return { borderColor: theme.status.danger, backgroundColor: theme.surface };
+    if (type === 'warning') return { borderColor: theme.status.warning, backgroundColor: theme.surface };
+    if (type === 'success') return { borderColor: theme.status.success, backgroundColor: theme.surface };
+    return { borderColor: theme.border, backgroundColor: theme.surface };
+  };
+
+  const getIconContainerStyle = (type: string) => {
+    if (type === 'danger') return { backgroundColor: 'rgba(247, 90, 104, 0.1)' };
+    if (type === 'warning') return { backgroundColor: 'rgba(251, 169, 76, 0.1)' };
+    if (type === 'success') return { backgroundColor: 'rgba(0, 179, 126, 0.1)' };
+    return { backgroundColor: 'rgba(225, 225, 230, 0.1)' };
+  };
 
   return (
-    <ScrollView 
-      style={[styles.container, { paddingTop: Math.max(insets.top + 16, 32) }]}
-      contentContainerStyle={{ paddingBottom: 100 }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.headerArea}>
-        <Text style={styles.header}>Notificações</Text>
-        <Text style={styles.subtitle}>Alertas e comunicados da central</Text>
-      </View>
-      
-      <Text style={styles.sectionTitle}>Hoje</Text>
+      <ScrollView 
+        style={styles.container}
+        contentContainerStyle={{ paddingTop: Math.max(insets.top + 16, 32), paddingBottom: 100 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />}
+      >
+        <View style={styles.headerArea}>
+          <Text style={styles.header}>Notificações</Text>
+          <Text style={styles.subtitle}>Alertas e comunicados da central</Text>
+        </View>
+        
+        <Text style={styles.sectionTitle}>Recentes</Text>
 
-      <View style={[styles.alertCard, { borderColor: 'rgba(251, 169, 76, 0.4)', backgroundColor: '#18140C' }]}>
-        <View style={[styles.iconContainer, { backgroundColor: 'rgba(251, 169, 76, 0.1)' }]}>
-          <AlertTriangle color={colors.status.warning} size={24} />
-        </View>
-        <View style={styles.alertContent}>
-          <View style={styles.titleRow}>
-            <Text style={styles.alertTitle}>Atenção na Rota</Text>
-            <Text style={styles.timeText}>Agora</Text>
-          </View>
-          <Text style={styles.alertText}>Rodovia com obras no KM 45. Reduza a velocidade em 20km/h.</Text>
-        </View>
-      </View>
-
-      <View style={[styles.alertCard, { borderColor: 'rgba(0, 179, 126, 0.4)', backgroundColor: '#0A1813' }]}>
-        <View style={[styles.iconContainer, { backgroundColor: 'rgba(0, 179, 126, 0.1)' }]}>
-          <ShieldCheck color={colors.status.success} size={24} />
-        </View>
-        <View style={styles.alertContent}>
-          <View style={styles.titleRow}>
-            <Text style={styles.alertTitle}>Análise de IA Concluída</Text>
-            <Text style={styles.timeText}>Há 15 min</Text>
-          </View>
-          <Text style={styles.alertText}>Câmera traseira analisou a carga. Nenhuma irregularidade detectada.</Text>
-        </View>
-      </View>
-
-      <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Ontem</Text>
-
-      <View style={styles.alertCard}>
-        <View style={styles.iconContainer}>
-          <Info color={colors.textMuted} size={24} />
-        </View>
-        <View style={styles.alertContent}>
-          <View style={styles.titleRow}>
-            <Text style={styles.alertTitle}>Atualização de Frota</Text>
-            <Text style={styles.timeText}>Ontem, 18:00</Text>
-          </View>
-          <Text style={styles.alertText}>Lembrete: O caminhão TX-2040 precisa de revisão de óleo nesta sexta.</Text>
-        </View>
-      </View>
-      
-    </ScrollView>
+        {alerts.length === 0 ? (
+          <Text style={{ color: theme.textMuted, marginTop: 24, textAlign: 'center' }}>Nenhuma notificação no momento.</Text>
+        ) : (
+          alerts.map(alert => (
+            <View key={alert.id} style={[styles.alertCard, getCardStyle(alert.type)]}>
+              <View style={[styles.iconContainer, getIconContainerStyle(alert.type)]}>
+                {getIcon(alert.type)}
+              </View>
+              <View style={styles.alertContent}>
+                <View style={styles.titleRow}>
+                  <Text style={styles.alertTitle} numberOfLines={1}>{alert.title}</Text>
+                  <Text style={styles.timeText}>{formatTime(alert.createdAt)}</Text>
+                </View>
+                <Text style={styles.alertText}>{alert.message}</Text>
+              </View>
+            </View>
+          ))
+        )}
+        
+      </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000000', paddingHorizontal: 24 },
-  headerArea: { marginBottom: 32 },
-  header: { color: '#FFFFFF', fontSize: 28, fontWeight: 'bold' },
-  subtitle: { color: colors.textMuted, fontSize: 14, marginTop: 4 },
-  
-  sectionTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold', marginBottom: 16 },
-  
-  alertCard: { flexDirection: 'row', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#29292E', backgroundColor: '#121214', marginBottom: 12 },
-  iconContainer: { marginRight: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: '#29292E', justifyContent: 'center', alignItems: 'center' },
-  alertContent: { flex: 1, justifyContent: 'center' },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  alertTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
-  timeText: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
-  alertText: { color: colors.textMuted, fontSize: 13, lineHeight: 20, fontWeight: '500' }
-});

@@ -1,18 +1,80 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../theme/colors';
-import { ChevronLeft, BarChart3, TrendingUp, TrendingDown } from 'lucide-react-native';
+import { themes } from '../../theme/colors';
+import { useAuth } from '../../contexts/AuthContext';
+import { getReportsStyles } from '../../styles/admin/ReportsStyles';
+import { ChevronLeft, BarChart3, TrendingUp, AlertTriangle } from 'lucide-react-native';
+import { LineChart, BarChart } from 'react-native-chart-kit';
+import { Dimensions } from 'react-native';
+import { apiFetch } from '../../services/api';
 
 export default function ReportsScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
-  const type = route?.params?.type || 'geral';
+  const type = route?.params?.type || 'desempenho';
+  const [completedTrips, setCompletedTrips] = React.useState(0);
+  const [alertsCount, setAlertsCount] = React.useState(0);
+  const [tripsData, setTripsData] = React.useState<any[]>([]);
+  const { preferences } = useAuth();
+  const theme = themes[preferences.theme];
+  const styles = getReportsStyles(theme);
+
+  React.useEffect(() => {
+    const loadStats = async () => {
+      try {
+        const [trips, alerts] = await Promise.all([
+          apiFetch('/trips'),
+          apiFetch('/alerts')
+        ]);
+        if (trips) {
+          setTripsData(trips);
+          setCompletedTrips(trips.filter((t: any) => t.status === 'COMPLETED').length);
+        }
+        if (alerts) {
+          setAlertsCount(alerts.length);
+        }
+      } catch (e) {}
+    };
+    loadStats();
+  }, []);
+
+  const screenWidth = Dimensions.get('window').width - 48;
+
+  // Gerar dados reais agrupando as viagens pelo dia da semana
+  const generateWeeklyData = () => {
+    if (tripsData.length === 0) return [0, 0, 0, 0, 0, 0, 0];
+    
+    // Inicializa o array para Seg, Ter, Qua, Qui, Sex, Sáb, Dom
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    
+    tripsData.forEach((trip) => {
+      const date = new Date(trip.createdAt);
+      // getDay() retorna 0 para Domingo, 1 para Segunda, etc.
+      let dayIndex = date.getDay() - 1; 
+      if (dayIndex === -1) dayIndex = 6; // Domingo vai para o final do array (índice 6)
+      
+      counts[dayIndex]++;
+    });
+
+    return counts;
+  };
+
+  const chartData = {
+    labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+    datasets: [
+      {
+        data: generateWeeklyData(),
+        color: (opacity = 1) => `rgba(0, 219, 153, ${opacity})`, // primary
+        strokeWidth: 2
+      }
+    ],
+  };
 
   return (
     <View style={[styles.container, { paddingTop: Math.max(insets.top + 16, 32) }]}>
       <View style={styles.headerRow}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <ChevronLeft color="#FFFFFF" size={28} />
+          <ChevronLeft color={theme.text} size={28} />
         </TouchableOpacity>
         <Text style={styles.header}>Relatórios Gerenciais</Text>
         <View style={{ width: 28 }} />
@@ -20,10 +82,25 @@ export default function ReportsScreen({ navigation, route }: any) {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
         
-        <View style={styles.chartPlaceholder}>
-          <BarChart3 color={colors.primary} size={48} style={{ marginBottom: 16 }} />
-          <Text style={styles.chartTitle}>Gráfico de Desempenho</Text>
-          <Text style={styles.chartSub}>Módulo em desenvolvimento para a v2.0</Text>
+        <View style={styles.chartContainer}>
+          <Text style={styles.chartTitle}>{type === 'motoristas' ? 'Viagens por Motorista' : 'Volume de Entregas (Semanal)'}</Text>
+          <LineChart
+            data={chartData}
+            width={screenWidth - 32}
+            height={220}
+            chartConfig={{
+              backgroundColor: theme.surface,
+              backgroundGradientFrom: theme.surface,
+              backgroundGradientTo: theme.surface,
+              decimalPlaces: 0,
+              color: (opacity = 1) => `rgba(0, 219, 153, ${opacity})`,
+              labelColor: (opacity = 1) => `rgba(168, 168, 179, ${opacity})`,
+              style: { borderRadius: 16 },
+              propsForDots: { r: '4', strokeWidth: '2', stroke: theme.primary }
+            }}
+            bezier
+            style={{ marginVertical: 8, borderRadius: 16 }}
+          />
         </View>
 
         <Text style={styles.sectionTitle}>Estatísticas do Mês</Text>
@@ -31,20 +108,20 @@ export default function ReportsScreen({ navigation, route }: any) {
         <View style={styles.statsGrid}>
           <View style={styles.statBox}>
             <View style={styles.statHeader}>
-              <TrendingUp color={colors.status.success} size={16} />
-              <Text style={[styles.trendText, { color: colors.status.success }]}>+12%</Text>
+              <TrendingUp color={theme.status.success} size={16} />
+              <Text style={[styles.trendText, { color: theme.status.success }]}>+12%</Text>
             </View>
-            <Text style={styles.statValue}>1,452</Text>
+            <Text style={styles.statValue}>{completedTrips}</Text>
             <Text style={styles.statLabel}>Entregas Realizadas</Text>
           </View>
           
           <View style={styles.statBox}>
             <View style={styles.statHeader}>
-              <TrendingDown color={colors.status.danger} size={16} />
-              <Text style={[styles.trendText, { color: colors.status.danger }]}>-4%</Text>
+              <AlertTriangle color={theme.status.danger} size={16} />
+              <Text style={[styles.trendText, { color: theme.status.danger }]}>IA</Text>
             </View>
-            <Text style={styles.statValue}>18h</Text>
-            <Text style={styles.statLabel}>Tempo de Atraso Acumulado</Text>
+            <Text style={styles.statValue}>{alertsCount}</Text>
+            <Text style={styles.statLabel}>Alertas Críticos Gerados</Text>
           </View>
         </View>
 
@@ -53,23 +130,3 @@ export default function ReportsScreen({ navigation, route }: any) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000000', paddingHorizontal: 24 },
-  
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
-  backBtn: { padding: 4, marginLeft: -4 },
-  header: { color: '#FFFFFF', fontSize: 20, fontWeight: 'bold' },
-  
-  chartPlaceholder: { backgroundColor: '#121214', borderRadius: 16, padding: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#29292E', marginBottom: 32 },
-  chartTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' },
-  chartSub: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
-
-  sectionTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold', marginBottom: 16 },
-  
-  statsGrid: { flexDirection: 'row', gap: 12 },
-  statBox: { flex: 1, backgroundColor: '#121214', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#29292E' },
-  statHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 12 },
-  trendText: { fontSize: 13, fontWeight: 'bold' },
-  statValue: { color: '#FFFFFF', fontSize: 24, fontWeight: '900', marginBottom: 4 },
-  statLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
-});
