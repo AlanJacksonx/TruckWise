@@ -8,4 +8,7 @@ export class ScanCargoDto {
   @IsNumberString({}, { message: 'A longitude deve ser uma coordenada válida.' })
   @IsNotEmpty({ message: 'A longitude é obrigatória.' })
   longitude: string;
+
+  @IsNotEmpty({ message: 'O ID da viagem é obrigatório.' })
+  tripId: string;
 }

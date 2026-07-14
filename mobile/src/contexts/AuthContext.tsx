@@ -9,6 +9,14 @@ interface User {
   name: string;
   email: string;
   role: 'ADMIN' | 'DRIVER';
+  trucks?: Array<{
+    id: string;
+    plate: string;
+    camera?: {
+      id: string;
+      ipAddress: string;
+    }
+  }>;
 }
 
 interface Preferences {

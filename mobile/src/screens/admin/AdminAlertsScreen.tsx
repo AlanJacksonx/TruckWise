@@ -5,6 +5,7 @@ import { themes } from '../../theme/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAdminAlertsStyles } from '../../styles/admin/AdminAlertsStyles';
 import { AlertTriangle, Info, ShieldCheck, MapPin } from 'lucide-react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { apiFetch } from '../../services/api';
 
 const formatTime = (isoString?: string) => {
@@ -27,18 +28,48 @@ export default function AdminAlertsScreen() {
   const insets = useSafeAreaInsets();
   const [alerts, setAlerts] = React.useState<any[]>([]);
   const [refreshing, setRefreshing] = React.useState(false);
-  const { preferences } = useAuth();
+  const { preferences, user } = useAuth();
   const theme = themes[preferences.theme];
   const styles = getAdminAlertsStyles(theme);
 
   const fetchAlerts = async () => {
     try {
-      const data = await apiFetch('/alerts');
-      if (data) {
-        setAlerts(data);
+      const adminId = user?.id;
+      if (!adminId) return;
+
+      const [data, myDrivers] = await Promise.all([
+        apiFetch('/alerts'),
+        apiFetch(`/users/drivers/${adminId}`)
+      ]);
+
+      if (data && myDrivers) {
+        const myDriverIds = myDrivers.map((d: any) => d.id);
+
+        // Admin Filter: Only show critical alerts (danger, warning) that impact safety and revenue
+        // AND belong to trips from drivers managed by this Admin
+        const criticalAlerts = data.filter((a: any) => 
+          (a.type === 'danger' || a.type === 'warning') &&
+          a.trip && myDriverIds.includes(a.trip.driverId)
+        );
+
+        // Deduplicação Inteligente: agrupar por título e viagem
+        const deduplicated = [];
+        const seen = new Map();
+
+        for (const alert of criticalAlerts) {
+          const key = `${alert.tripId}-${alert.title}`;
+          if (!seen.has(key)) {
+            seen.set(key, { ...alert, count: 1 });
+            deduplicated.push(seen.get(key));
+          } else {
+            seen.get(key).count += 1;
+          }
+        }
+
+        setAlerts(deduplicated);
         
-        // Mark unread alerts as read for the admin
-        const unreadIds = data.filter((a: any) => !a.isRead).map((a: any) => a.id);
+        // Mark unread critical alerts as read for the admin
+        const unreadIds = criticalAlerts.filter((a: any) => !a.isRead).map((a: any) => a.id);
         for (const id of unreadIds) {
           apiFetch(`/alerts/${id}/read`, { method: 'PUT' }).catch(() => {});
         }
@@ -54,9 +85,11 @@ export default function AdminAlertsScreen() {
     setRefreshing(false);
   };
 
-  React.useEffect(() => {
-    fetchAlerts();
-  }, []);
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchAlerts();
+    }, [])
+  );
 
   const getIcon = (type: string) => {
     if (type === 'danger') return <AlertTriangle color={theme.status.danger} size={24} />;
@@ -103,7 +136,14 @@ export default function AdminAlertsScreen() {
               </View>
               <View style={styles.alertContent}>
                 <View style={styles.titleRow}>
-                  <Text style={styles.alertTitle} numberOfLines={1}>{alert.title}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                    <Text style={[styles.alertTitle, { flexShrink: 1 }]} numberOfLines={1}>{alert.title}</Text>
+                    {alert.count > 1 && (
+                      <View style={{ backgroundColor: theme.primary, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 2, marginLeft: 8 }}>
+                        <Text style={{ color: theme.background, fontSize: 10, fontWeight: 'bold' }}>{alert.count}x</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.timeText}>{formatTime(alert.createdAt)}</Text>
                 </View>
                 {alert.trip && (

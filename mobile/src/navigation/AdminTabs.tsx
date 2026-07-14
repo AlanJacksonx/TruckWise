@@ -40,16 +40,39 @@ function EmployeesNavigator() {
 export default function AdminTabs() {
   const insets = useSafeAreaInsets();
   const [unreadCount, setUnreadCount] = useState(0);
-  const { preferences } = useAuth();
+  const { preferences, user } = useAuth();
   const theme = themes[preferences.theme];
 
   useEffect(() => {
     const fetchUnread = async () => {
       try {
-        const data = await apiFetch('/alerts');
-        if (data) {
-          const unreadAlerts = data.filter((a: any) => !a.isRead);
-          setUnreadCount(unreadAlerts.length);
+        const adminId = user?.id;
+        if (!adminId) return;
+
+        const [data, myDrivers] = await Promise.all([
+          apiFetch('/alerts'),
+          apiFetch(`/users/drivers/${adminId}`)
+        ]);
+
+        if (data && myDrivers) {
+          const myDriverIds = myDrivers.map((d: any) => d.id);
+          const criticalAlerts = data.filter((a: any) => 
+            (a.type === 'danger' || a.type === 'warning') &&
+            a.trip && myDriverIds.includes(a.trip.driverId)
+          );
+          
+          const seen = new Set();
+          let deduplicatedUnreadCount = 0;
+
+          for (const a of criticalAlerts) {
+            const key = `${a.tripId}-${a.title}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              if (!a.isRead) deduplicatedUnreadCount++;
+            }
+          }
+
+          setUnreadCount(deduplicatedUnreadCount);
         }
       } catch (e) {}
     };

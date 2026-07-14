@@ -14,14 +14,17 @@ export default function EmployeesListScreen({ navigation }: any) {
   const [alerts, setAlerts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const { preferences } = useAuth();
+  const { preferences, user } = useAuth();
   const theme = themes[preferences.theme];
   const styles = getEmployeesListStyles(theme);
 
   const fetchData = async () => {
     try {
+      const adminId = user?.id;
+      if (!adminId) return;
+
       const [driversData, tripsData, alertsData] = await Promise.all([
-        apiFetch('/users/drivers'),
+        apiFetch(`/users/drivers/${adminId}`),
         apiFetch('/trips'),
         apiFetch('/alerts')
       ]);

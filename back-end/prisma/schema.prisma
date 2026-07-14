@@ -18,6 +18,9 @@ model User {
   updatedAt DateTime @updatedAt
   trucks    Truck[]
   trips     Trip[]
+  managerId String?
+  manager   User?    @relation("ManagerToDriver", fields: [managerId], references: [id])
+  drivers   User[]   @relation("ManagerToDriver")
 }
 
 enum Role {
@@ -35,8 +38,18 @@ model Truck {
   userId    String?
   user      User?    @relation(fields: [userId], references: [id])
   trips     Trip[]
+  camera    Camera?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Camera {
+  id        String   @id @default(uuid())
+  name      String   @default("Câmera Padrão")
+  ipAddress String?
+  truckId   String   @unique
+  truck     Truck    @relation(fields: [truckId], references: [id])
+  createdAt DateTime @default(now())
 }
 
 enum TruckStatus {
@@ -50,6 +63,7 @@ model Trip {
   origin       String
   destination  String
   status       TripStatus  @default(PENDING)
+  packagesRemaining Int    @default(1)
   truckId      String
   truck        Truck       @relation(fields: [truckId], references: [id])
   driverId     String

@@ -29,6 +29,7 @@ services:
       - "3000:3000"
     networks:
       - truckwise_net
+      - ia_net
 
 volumes:
   truckwise_postgres_data:

@@ -7,6 +7,7 @@ async function main() {
   await prisma.location.deleteMany();
   await prisma.cargo.deleteMany();
   await prisma.trip.deleteMany();
+  await prisma.camera.deleteMany();
   await prisma.truck.deleteMany();
   await prisma.user.deleteMany();
 
@@ -29,7 +30,7 @@ async function main() {
     },
   });
 
-  console.log('🚛 Criando caminhão...');
+  console.log('🚛 Criando caminhão e câmera...');
   const truck = await prisma.truck.create({
     data: {
       plate: 'ABC-1234',
@@ -38,6 +39,12 @@ async function main() {
       capacity: 30.5,
       status: 'AVAILABLE',
       userId: driver.id,
+      camera: {
+        create: {
+          name: 'Câmera Traseira Caçamba',
+          ipAddress: '192.168.4.1'
+        }
+      }
     },
   });
 

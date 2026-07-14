@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { apiFetch } from '../services/api';
+import { useAuth } from './AuthContext';
 
 type TripContextData = {
   isTripActive: boolean;
@@ -18,8 +19,10 @@ export const TripProvider: React.FC<{children: React.ReactNode}> = ({ children }
   const [currentTrip, setCurrentTrip] = useState<any>(null);
   const [pastTrips, setPastTrips] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
 
   const fetchTrips = async () => {
+    if (!user) return; // Só busca se estiver logado
     try {
       setIsLoading(true);
       const data = await apiFetch('/trips');
@@ -40,7 +43,7 @@ export const TripProvider: React.FC<{children: React.ReactNode}> = ({ children }
 
   useEffect(() => {
     fetchTrips();
-  }, []);
+  }, [user]);
 
   const startTrip = async () => {
     if (!currentTrip) return;

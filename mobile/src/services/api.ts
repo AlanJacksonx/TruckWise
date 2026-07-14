@@ -1,5 +1,5 @@
-export const API_URL = 'http://192.168.0.116:3000/api';
-export const AUTH_URL = 'http://192.168.0.116:3000/auth';
+export const API_URL = 'http://10.48.8.4:3000/api';
+export const AUTH_URL = 'http://10.48.8.4:3000/auth';
 
 export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
   try {

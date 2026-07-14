@@ -8,6 +8,7 @@ import AdminTabs from './AdminTabs';
 import ReportsScreen from '../screens/admin/ReportsScreen';
 import VehicleScreen from '../screens/driver/VehicleScreen';
 import PreferencesScreen from '../screens/driver/PreferencesScreen';
+import CameraScreen from '../screens/driver/CameraScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -21,6 +22,7 @@ export default function RootNavigator() {
         <Stack.Screen name="Vehicle" component={VehicleScreen} />
         <Stack.Screen name="Preferences" component={PreferencesScreen} />
         <Stack.Screen name="Reports" component={ReportsScreen} />
+        <Stack.Screen name="Camera" component={CameraScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -7,6 +7,7 @@ import { getAlertsStyles } from '../../styles/driver/AlertsStyles';
 import { AlertTriangle, Info, ShieldCheck, Activity } from 'lucide-react-native';
 import { apiFetch } from '../../services/api';
 import { useTrip } from '../../contexts/TripContext';
+import { useFocusEffect } from '@react-navigation/native';
 
 const formatTime = (isoString?: string) => {
   if (!isoString) return 'Agora mesmo';
@@ -38,10 +39,28 @@ export default function AlertsScreen() {
     try {
       const data = await apiFetch('/alerts');
       if (data) {
-        // Filter alerts to only show those belonging to the driver's current or past trips
-        const driverTripIds = [currentTrip?.id, ...pastTrips.map((t: any) => t.id)].filter(Boolean);
-        const filteredAlerts = data.filter((alert: any) => driverTripIds.includes(alert.tripId));
-        setAlerts(filteredAlerts);
+        // Apenas a viagem atual + últimas 3 viagens
+        const recentPastTrips = pastTrips.slice(0, 3);
+        const driverTripIds = [currentTrip?.id, ...recentPastTrips.map((t: any) => t.id)].filter(Boolean);
+        
+        let filteredAlerts = data.filter((alert: any) => driverTripIds.includes(alert.tripId));
+
+        // Deduplicação Inteligente: agrupar por título na mesma viagem
+        const deduplicated = [];
+        const seen = new Map();
+
+        // Como a API retorna orderBy createdAt DESC, os primeiros são os mais recentes
+        for (const alert of filteredAlerts) {
+          const key = `${alert.tripId}-${alert.title}`;
+          if (!seen.has(key)) {
+            seen.set(key, { ...alert, count: 1 });
+            deduplicated.push(seen.get(key));
+          } else {
+            seen.get(key).count += 1;
+          }
+        }
+
+        setAlerts(deduplicated);
 
         // Mark unread alerts as read
         const unreadIds = filteredAlerts.filter((a: any) => !a.isRead).map((a: any) => a.id);
@@ -60,9 +79,11 @@ export default function AlertsScreen() {
     setRefreshing(false);
   };
 
-  useEffect(() => {
-    fetchAlerts();
-  }, [currentTrip, pastTrips]);
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchAlerts();
+    }, [currentTrip, pastTrips])
+  );
 
   const getIcon = (type: string) => {
     if (type === 'danger') return <AlertTriangle color={theme.status.danger} size={24} />;
@@ -109,7 +130,14 @@ export default function AlertsScreen() {
               </View>
               <View style={styles.alertContent}>
                 <View style={styles.titleRow}>
-                  <Text style={styles.alertTitle} numberOfLines={1}>{alert.title}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                    <Text style={[styles.alertTitle, { flexShrink: 1 }]} numberOfLines={1}>{alert.title}</Text>
+                    {alert.count > 1 && (
+                      <View style={{ backgroundColor: theme.primary, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 2, marginLeft: 8 }}>
+                        <Text style={{ color: theme.background, fontSize: 10, fontWeight: 'bold' }}>{alert.count}x</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.timeText}>{formatTime(alert.createdAt)}</Text>
                 </View>
                 <Text style={styles.alertText}>{alert.message}</Text>

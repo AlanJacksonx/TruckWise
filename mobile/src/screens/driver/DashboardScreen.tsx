@@ -10,31 +10,11 @@ import { getDashboardStyles } from '../../styles/driver/DashboardStyles';
 
 export default function DashboardScreen({ navigation }: any) {
   const { isTripActive, startTrip, endTrip, currentTrip, pastTrips, isLoading, fetchTrips } = useTrip();
-  const { preferences } = useAuth();
+  const { preferences, user } = useAuth();
   const theme = themes[preferences.theme];
   const styles = getDashboardStyles(theme);
   const insets = useSafeAreaInsets();
-  const [isAnalyzing, setIsAnalyzing] = React.useState(false);
-  const [analysisResult, setAnalysisResult] = React.useState<string | null>(null);
 
-  const simulateCameraAnalysis = async () => {
-    setIsAnalyzing(true);
-    setAnalysisResult(null);
-    try {
-      const response = await apiFetch('/cargo/scan', { method: 'POST' });
-      if (response && response.success !== false) {
-        setAnalysisResult('Carga 100% segura! (API)');
-      } else {
-        setAnalysisResult('Falha na análise da IA');
-      }
-    } catch {
-      setAnalysisResult('Carga 100% segura!');
-    }
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      setTimeout(() => setAnalysisResult(null), 3000);
-    }, 2000);
-  };
 
   const handleStartTrip = async () => {
     await startTrip();
@@ -107,31 +87,32 @@ export default function DashboardScreen({ navigation }: any) {
 
       {/* IoT Card */}
       <Text style={styles.sectionTitle}>Status do Veículo</Text>
-      <View style={[styles.iotCard, analysisResult ? { borderColor: theme.status.success } : {}]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-          <CheckCircle2 color={theme.status.success} size={20} />
-          <View style={styles.iotTextContainer}>
-            <Text style={styles.iotTitle}>Câmera IoT Conectada</Text>
-            <Text style={styles.iotSubtitle}>{analysisResult || 'Telemetria visual pronta'}</Text>
+      
+      {user?.trucks && user.trucks.length > 0 && isTripActive ? (
+        <TouchableOpacity
+          style={[styles.iotCard, { borderColor: theme.border }]}
+          activeOpacity={0.8}
+          onPress={() => navigation.navigate('Camera', { cameraId: user.trucks![0].camera?.id })}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+            <Camera color={theme.text} size={20} />
+            <View style={styles.iotTextContainer}>
+              <Text style={styles.iotTitle}>Câmera da Caçamba</Text>
+              <Text style={styles.iotSubtitle}>Toque para ver a câmera em tempo real</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+      ) : (
+        <View style={[styles.iotCard, { opacity: 0.5 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+            <Camera color={theme.textMuted} size={20} />
+            <View style={styles.iotTextContainer}>
+              <Text style={styles.iotTitle}>{!isTripActive && user?.trucks?.length ? 'Câmera Bloqueada' : 'Sem Câmera/Veículo'}</Text>
+              <Text style={styles.iotSubtitle}>{!isTripActive && user?.trucks?.length ? 'Inicie uma viagem para acessar' : 'Você não tem um caminhão associado'}</Text>
+            </View>
           </View>
         </View>
-
-        <TouchableOpacity
-          style={styles.iotButton}
-          onPress={simulateCameraAnalysis}
-          disabled={isAnalyzing}
-          activeOpacity={0.8}
-        >
-          {isAnalyzing ? (
-            <Text style={styles.iotButtonText}>Analisando...</Text>
-          ) : (
-            <>
-              <Camera color={theme.text} size={16} />
-              <Text style={styles.iotButtonText}>Testar</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </View>
+      )}
 
       <Text style={[styles.sectionTitle, { marginTop: 32 }]}>Últimas Viagens</Text>
       <View style={styles.historyCard}>

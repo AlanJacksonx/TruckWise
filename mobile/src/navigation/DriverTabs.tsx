@@ -9,7 +9,7 @@ import DashboardScreen from '../screens/driver/DashboardScreen';
 import GPSMapScreen from '../screens/driver/GPSMapScreen';
 import AlertsScreen from '../screens/driver/AlertsScreen';
 import ProfileScreen from '../screens/driver/ProfileScreen';
-import { TripProvider, useTrip } from '../contexts/TripContext';
+import { useTrip } from '../contexts/TripContext';
 import { apiFetch } from '../services/api';
 
 const Tab = createBottomTabNavigator();
@@ -26,9 +26,21 @@ function DriverTabsInner() {
       try {
         const data = await apiFetch('/alerts');
         if (data) {
-          const driverTripIds = [currentTrip?.id, ...pastTrips.map((t: any) => t.id)].filter(Boolean);
-          const unreadAlerts = data.filter((a: any) => driverTripIds.includes(a.tripId) && !a.isRead);
-          setUnreadCount(unreadAlerts.length);
+          const driverTripIds = [currentTrip?.id, ...pastTrips.slice(0,3).map((t: any) => t.id)].filter(Boolean);
+          const filtered = data.filter((a: any) => driverTripIds.includes(a.tripId));
+          
+          const seen = new Set();
+          let deduplicatedUnreadCount = 0;
+
+          for (const a of filtered) {
+            const key = `${a.tripId}-${a.title}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              if (!a.isRead) deduplicatedUnreadCount++;
+            }
+          }
+
+          setUnreadCount(deduplicatedUnreadCount);
         }
       } catch (e) {}
     };
@@ -84,8 +96,6 @@ function DriverTabsInner() {
 
 export default function DriverTabs() {
   return (
-    <TripProvider>
-      <DriverTabsInner />
-    </TripProvider>
+    <DriverTabsInner />
   );
 }

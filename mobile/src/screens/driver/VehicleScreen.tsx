@@ -13,8 +13,10 @@ export default function VehicleScreen({ navigation }: any) {
   const { currentTrip, pastTrips } = useTrip();
 
   const trip = currentTrip || (pastTrips && pastTrips.length > 0 ? pastTrips[0] : null);
-  const truck = trip?.truck || null;
-  const { preferences } = useAuth();
+  const { preferences, user } = useAuth();
+  
+  // O caminhão pode vir da viagem atual, ou diretamente do perfil do usuário
+  const truck = trip?.truck || (user?.trucks && user.trucks.length > 0 ? user.trucks[0] : null);
   const theme = themes[preferences.theme];
   const styles = getVehicleStyles(theme);
   return (

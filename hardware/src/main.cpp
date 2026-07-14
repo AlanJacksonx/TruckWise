@@ -77,6 +77,24 @@ esp_err_t photo_handler(httpd_req_t *req) {
     return httpd_resp_send(req, (const char *)global_photo_buf, last_photo_size);
 }
 
+uint32_t capture_interval = 30000; // Começa tirando foto a cada 30 segundos
+uint32_t last_capture_time = 0;
+
+// Nova Rota: Configurar o intervalo de fotos
+esp_err_t config_handler(httpd_req_t *req) {
+    char buf[50];
+    if (httpd_req_get_url_query_str(req, buf, sizeof(buf)) == ESP_OK) {
+        char param[16];
+        if (httpd_query_key_value(buf, "ms", param, sizeof(param)) == ESP_OK) {
+            capture_interval = atoi(param);
+            Serial.printf("Intervalo alterado para %u ms\n", capture_interval);
+        }
+    }
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    return httpd_resp_send(req, "{\"status\":\"ok\"}", -1);
+}
+
 void startCameraServer() {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = 80;
@@ -101,11 +119,19 @@ void startCameraServer() {
         .handler   = download_handler,
         .user_ctx  = NULL
     };
+    
+    httpd_uri_t config_uri = {
+        .uri       = "/config",
+        .method    = HTTP_GET,
+        .handler   = config_handler,
+        .user_ctx  = NULL
+    };
 
     if (httpd_start(&camera_httpd, &config) == ESP_OK) {
         httpd_register_uri_handler(camera_httpd, &index_uri);
         httpd_register_uri_handler(camera_httpd, &photo_uri);
         httpd_register_uri_handler(camera_httpd, &download_uri);
+        httpd_register_uri_handler(camera_httpd, &config_uri);
     }
 }
 
@@ -151,14 +177,26 @@ void setup() {
   }
   Serial.println("Câmera inicializada com sucesso!");
 
-  Serial.println("Criando Rede Wi-Fi do Caminhão...");
-  WiFi.softAP(ssid, password);
+  Serial.println("Conectando ao Hotspot do Celular...");
+  WiFi.mode(WIFI_STA);
   
-  IPAddress IP = WiFi.softAPIP();
-  Serial.println("==================================================");
-  Serial.print("REDE WI-FI PRONTA: ");
-  Serial.println(ssid);
-  Serial.print("ENDEREÇO DO PAINEL: http://");
+  // Configuração de IP Fixo (Descomente e ajuste se souber a faixa de IP do Hotspot do seu celular)
+  // IPAddress local_IP(192, 168, 43, 100); 
+  // IPAddress gateway(192, 168, 43, 1);
+  // IPAddress subnet(255, 255, 255, 0);
+  // WiFi.config(local_IP, gateway, subnet);
+
+  // Nome e senha do Roteador Wi-Fi (Hotspot) do seu celular
+  WiFi.begin("TruckWise-Hotspot", "12345678"); 
+  
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  
+  IPAddress IP = WiFi.localIP();
+  Serial.println("\n==================================================");
+  Serial.print("CONECTADO AO HOTSPOT! NOVO IP DA CÂMERA: ");
   Serial.println(IP);
   Serial.println("==================================================");
 
@@ -166,34 +204,29 @@ void setup() {
 }
 
 void loop() {
-  // Agora a captura ocorre de forma totalmente independente e isolada da Internet
-  camera_fb_t * fb = esp_camera_fb_get();
-  
-  if (!fb) {
-      Serial.println("[LOOP] Falha ao capturar a imagem!");
-      last_capture_success = false;
-  } else {
-      last_photo_size = fb->len;
-      last_capture_success = true;
+  if (millis() - last_capture_time >= capture_interval || last_capture_time == 0) {
+      last_capture_time = millis();
       
-      // COPIA a foto para a nossa memória global segura (longe do chip Wi-Fi)
-      if (last_photo_size < 30000 && global_photo_buf != NULL) {
-          memcpy(global_photo_buf, fb->buf, last_photo_size);
+      // Agora a captura ocorre de forma totalmente independente e isolada da Internet
+      camera_fb_t * fb = esp_camera_fb_get();
+      
+      if (!fb) {
+          Serial.println("[LOOP] Falha ao capturar a imagem!");
+          last_capture_success = false;
+      } else {
+          last_photo_size = fb->len;
+          last_capture_success = true;
+          
+          // COPIA a foto para a nossa memória global segura (longe do chip Wi-Fi)
+          if (last_photo_size < 30000 && global_photo_buf != NULL) {
+              memcpy(global_photo_buf, fb->buf, last_photo_size);
+          }
+          
+          Serial.printf("[LOOP] Foto tirada! Tamanho: %u bytes\n", last_photo_size);
+          
+          // Devolve a memória original pra câmera imediatamente
+          esp_camera_fb_return(fb);
       }
-      
-      Serial.printf("[LOOP] Foto tirada! Tamanho: %u bytes\n", last_photo_size);
-      
-      // Imprime o cabeçalho em HEX para vermos se os fios de dados (D0-D7) estão invertidos
-      Serial.print("[HEX DUMP] ");
-      for (int i = 0; i < 16 && i < fb->len; i++) {
-          Serial.printf("%02X ", fb->buf[i]);
-      }
-      Serial.println();
-      
-      // Devolve a memória original pra câmera imediatamente
-      esp_camera_fb_return(fb);
   }
-  
-  // Tira uma foto a cada 3 segundos
-  delay(3000);
+  delay(100); // Delay curto apenas para o FreeRTOS respirar
 }

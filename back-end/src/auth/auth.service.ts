@@ -6,7 +6,14 @@ export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
   async login(email: string, pass: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findUnique({ 
+      where: { email },
+      include: {
+        trucks: {
+          include: { camera: true }
+        }
+      }
+    });
     if (!user || user.password !== pass) {
       throw new UnauthorizedException('Credenciais inválidas');
     }
