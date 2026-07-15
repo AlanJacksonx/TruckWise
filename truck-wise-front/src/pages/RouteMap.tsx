@@ -70,7 +70,7 @@ export default function RouteMap() {
             <Link to="/dashboard" className="text-slate-500 dark:text-zinc-400 flex items-center gap-2 text-sm font-bold mb-4 hover:text-slate-800 dark:hover:text-white transition-colors">
               <ArrowLeft size={16} /> Voltar ao Dashboard
             </Link>
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2"><Navigation className="text-emerald-600 dark:text-emerald-500" /> Roteirizador</h2>
+            <h2 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2"><Navigation className="text-primary-600 dark:text-primary-500" /> Roteirizador</h2>
           </div>
           <button onClick={() => setIsDark(!isDark)} className="p-3 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white transition-colors bg-slate-50 dark:bg-zinc-950">
              {isDark ? <Sun size={20} /> : <Moon size={20} />}
@@ -81,38 +81,38 @@ export default function RouteMap() {
           <form onSubmit={handleGenerateRoute} className="space-y-6">
             <div className="bg-slate-50 dark:bg-zinc-950 p-4 rounded-xl border border-slate-200 dark:border-zinc-800">
               <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase mb-3 flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full border-2 border-emerald-500 bg-transparent"></div> Partida
+                <div className="w-3 h-3 rounded-full border-2 border-primary-500 bg-transparent"></div> Partida
               </label>
               <div className="flex gap-3">
-                <input required value={originLat} onChange={(e) => setOriginLat(e.target.value)} placeholder="Lat" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-white" />
-                <input required value={originLng} onChange={(e) => setOriginLng(e.target.value)} placeholder="Lng" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-white" />
+                <input required value={originLat} onChange={(e) => setOriginLat(e.target.value)} placeholder="Lat" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary-500 text-slate-800 dark:text-white" />
+                <input required value={originLng} onChange={(e) => setOriginLng(e.target.value)} placeholder="Lng" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary-500 text-slate-800 dark:text-white" />
               </div>
             </div>
 
             <div className="bg-slate-50 dark:bg-zinc-950 p-4 rounded-xl border border-slate-200 dark:border-zinc-800">
-              <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase mb-3 flex items-center gap-2"><MapPin size={14} className="text-emerald-500" /> Destino</label>
+              <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase mb-3 flex items-center gap-2"><MapPin size={14} className="text-primary-500" /> Destino</label>
               <div className="flex gap-3">
-                <input required value={destLat} onChange={(e) => setDestLat(e.target.value)} placeholder="Lat" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-white" />
-                <input required value={destLng} onChange={(e) => setDestLng(e.target.value)} placeholder="Lng" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-white" />
+                <input required value={destLat} onChange={(e) => setDestLat(e.target.value)} placeholder="Lat" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary-500 text-slate-800 dark:text-white" />
+                <input required value={destLng} onChange={(e) => setDestLng(e.target.value)} placeholder="Lng" className="w-full p-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-800 rounded-lg outline-none text-sm focus:ring-1 focus:ring-primary-500 text-slate-800 dark:text-white" />
               </div>
             </div>
 
-            <button type="submit" disabled={isLoading} className="w-full bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 disabled:bg-slate-300 dark:disabled:bg-zinc-700 text-white dark:text-black font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg">
+            <button type="submit" disabled={isLoading} className="w-full bg-primary-600 hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-400 disabled:bg-slate-300 dark:disabled:bg-zinc-700 text-white dark:text-black font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg">
               {isLoading ? <Loader2 className="animate-spin" size={20} /> : <Navigation size={20} />} Traçar Rota
             </button>
           </form>
 
           {routeInfo && (
-            <div className="mt-8 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 p-5 rounded-xl animate-in fade-in">
-              <h3 className="text-sm font-bold text-emerald-800 dark:text-emerald-400 mb-3">Estimativa da Viagem</h3>
+            <div className="mt-8 bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/20 p-5 rounded-xl animate-in fade-in">
+              <h3 className="text-sm font-bold text-primary-800 dark:text-primary-400 mb-3">Estimativa da Viagem</h3>
               <div className="flex justify-between items-center">
                 <div>
-                  <p className="text-xs text-emerald-600 dark:text-zinc-400 uppercase font-bold">Distância</p>
-                  <p className="text-2xl font-black text-emerald-700 dark:text-white">{routeInfo.distance} <span className="text-sm font-medium text-emerald-600 dark:text-zinc-400">km</span></p>
+                  <p className="text-xs text-primary-600 dark:text-zinc-400 uppercase font-bold">Distância</p>
+                  <p className="text-2xl font-black text-primary-700 dark:text-white">{routeInfo.distance} <span className="text-sm font-medium text-primary-600 dark:text-zinc-400">km</span></p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-emerald-600 dark:text-zinc-400 uppercase font-bold">Tempo</p>
-                  <p className="text-2xl font-black text-emerald-700 dark:text-white">{routeInfo.duration} <span className="text-sm font-medium text-emerald-600 dark:text-zinc-400">min</span></p>
+                  <p className="text-xs text-primary-600 dark:text-zinc-400 uppercase font-bold">Tempo</p>
+                  <p className="text-2xl font-black text-primary-700 dark:text-white">{routeInfo.duration} <span className="text-sm font-medium text-primary-600 dark:text-zinc-400">min</span></p>
                 </div>
               </div>
             </div>

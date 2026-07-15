@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker } from '../../components/MapComponent';
 import { themes } from '../../theme/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { getTripDetailMapStyles } from '../../styles/admin/TripDetailMapStyles';

@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  truckwise_frontend:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://10.48.8.4:3000/api
+    container_name: truckwise_frontend
+    restart: always
+    ports:
+      - "80:80"

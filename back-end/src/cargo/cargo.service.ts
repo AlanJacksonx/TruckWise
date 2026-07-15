@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class CargoService {
-  private readonly aiServiceUrl = process.env.AI_SERVICE_URL || 'http://localhost:8000/predict';
+  private readonly aiServiceUrl = process.env.AI_SERVICE_URL || 'http://10.48.8.4:8000/predict';
 
   constructor(
     private readonly httpService: HttpService,

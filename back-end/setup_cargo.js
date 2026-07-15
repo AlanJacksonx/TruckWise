@@ -46,7 +46,7 @@ import * as FormData from 'form-data';
 
 @Injectable()
 export class CargoService {
-  private readonly aiServiceUrl = 'http://localhost:8000/predict';
+  private readonly aiServiceUrl = 'http://10.48.8.4:8000/predict';
 
   constructor(private readonly httpService: HttpService) {}
 
