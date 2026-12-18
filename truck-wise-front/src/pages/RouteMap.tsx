@@ -255,16 +255,13 @@ export default function RouteMap() {
       </div>
 
       <div className="flex-1 relative z-10">
+        <style>{`.dark .leaflet-tile-pane { filter: invert(92%) hue-rotate(180deg) brightness(90%) contrast(105%); }`}</style>
         <MapContainer center={defaultCenter} zoom={10} style={{ height: '100%', width: '100%' }}>
           <ChangeView bounds={mapBounds} />
 
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/">OSM</a>'
-            url={
-              isDark
-                ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-                : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-            }
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
           {liveLocations.map((loc) => (

@@ -1,20 +1,42 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { themes } from '../../theme/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTrip } from '../../contexts/TripContext';
-import { Truck, CheckCircle2, Navigation, MapPin, Camera, Loader2 } from 'lucide-react-native';
+import { Truck, Navigation, MapPin, Camera, Loader2, AlertTriangle, Activity } from 'lucide-react-native';
 import { apiFetch } from '../../services/api';
 import { getDashboardStyles } from '../../styles/driver/DashboardStyles';
 
 export default function DashboardScreen({ navigation }: any) {
-  const { isTripActive, startTrip, endTrip, currentTrip, pastTrips, isLoading, fetchTrips } = useTrip();
+  const { isTripActive, startTrip, endTrip, currentTrip, pastTrips, isLoading } = useTrip();
   const { preferences, user } = useAuth();
   const theme = themes[preferences.theme];
   const styles = getDashboardStyles(theme);
   const insets = useSafeAreaInsets();
 
+  const [lastCargo, setLastCargo] = useState<any>(null);
+  const [recentAlerts, setRecentAlerts] = useState<any[]>([]);
+
+  useEffect(() => {
+    const loadSummary = async () => {
+      try {
+        if (currentTrip?.id) {
+          const cargos = await apiFetch(`/cargo/${currentTrip.id}`);
+          if (Array.isArray(cargos) && cargos.length > 0) {
+            setLastCargo(cargos[0]);
+          }
+        }
+        const alerts = await apiFetch('/alerts');
+        if (Array.isArray(alerts)) {
+          setRecentAlerts(alerts.slice(0, 3));
+        }
+      } catch {
+        // Silencioso
+      }
+    };
+    loadSummary();
+  }, [currentTrip?.id]);
 
   const handleStartTrip = async () => {
     await startTrip();
@@ -36,8 +58,12 @@ export default function DashboardScreen({ navigation }: any) {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.headerArea}>
-        <Text style={styles.header}>Olá, {currentTrip?.driver?.name?.split(' ')[0] || pastTrips[0]?.driver?.name?.split(' ')[0] || 'Motorista'}</Text>
-        <Text style={styles.subtitle}>Motorista Titular</Text>
+        <Text style={styles.header}>
+          Olá, {user?.name?.split(' ')[0] || currentTrip?.driver?.name?.split(' ')[0] || 'Motorista'}
+        </Text>
+        <Text style={styles.subtitle}>
+          Motorista Titular • {user?.trucks?.[0]?.plate || currentTrip?.truck?.plate || 'TruckWise'}
+        </Text>
       </View>
 
       <Text style={styles.sectionTitle}>Viagem Atual</Text>
@@ -47,8 +73,16 @@ export default function DashboardScreen({ navigation }: any) {
             <Truck color={theme.primary} size={20} />
           </View>
           <View>
-            <Text style={styles.cardTitle}>{isTripActive ? 'Em andamento' : (currentTrip ? 'Aguardando Início' : 'Acesso Bloqueado')}</Text>
-            <Text style={styles.cardSubtitle}>{isTripActive ? 'Monitoramento IA Ativo' : (currentTrip ? 'Próxima rota programada' : 'Nenhum veículo autorizado')}</Text>
+            <Text style={styles.cardTitle}>
+              {isTripActive ? 'Em andamento' : currentTrip ? 'Aguardando Início' : 'Sem Rota Ativa'}
+            </Text>
+            <Text style={styles.cardSubtitle}>
+              {isTripActive
+                ? `Monitoramento IA Ativo • ${currentTrip?.packagesRemaining ?? 0} pacotes`
+                : currentTrip
+                ? 'Próxima rota programada'
+                : 'Aguardando despacho da central'}
+            </Text>
           </View>
         </View>
 
@@ -56,13 +90,24 @@ export default function DashboardScreen({ navigation }: any) {
 
         {currentTrip ? (
           <View style={styles.routeInfo}>
-            <MapPin color={theme.textMuted} size={16} style={{ marginRight: 8 }} />
-            <Text style={styles.routeText}>{currentTrip.origin.split(',')[0]}  →  {currentTrip.destination.split(',')[0]}</Text>
+            <MapPin color={theme.primary} size={16} style={{ marginRight: 8 }} />
+            <Text style={styles.routeText}>
+              {currentTrip.origin.split(',')[0]} → {currentTrip.destination.split(',')[0]}
+            </Text>
           </View>
         ) : (
-          <View style={{ marginBottom: 16, padding: 12, backgroundColor: 'rgba(247, 90, 104, 0.1)', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(247, 90, 104, 0.3)' }}>
+          <View
+            style={{
+              marginBottom: 16,
+              padding: 12,
+              backgroundColor: 'rgba(247, 90, 104, 0.1)',
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: 'rgba(247, 90, 104, 0.3)',
+            }}
+          >
             <Text style={{ color: theme.status.danger, fontSize: 13, fontWeight: '500', textAlign: 'center' }}>
-              Você não possui um veículo ou rota autorizada no momento. Aguarde a central.
+              Você não possui uma rota autorizada no momento. Aguarde a central.
             </Text>
           </View>
         )}
@@ -71,68 +116,105 @@ export default function DashboardScreen({ navigation }: any) {
           <TouchableOpacity style={[styles.button, styles.endButton]} onPress={endTrip} activeOpacity={0.8}>
             <Text style={styles.buttonTextEnd}>Finalizar Viagem</Text>
           </TouchableOpacity>
-        ) : (
-          currentTrip ? (
-            <TouchableOpacity style={styles.button} onPress={handleStartTrip} activeOpacity={0.8}>
-              <Navigation color={theme.background} size={18} style={{ marginRight: 8 }} />
-              <Text style={styles.buttonText}>Iniciar Corrida</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={[styles.button, { backgroundColor: theme.surfaceHighlight, borderWidth: 1, borderColor: theme.border }]}>
-              <Text style={{ color: theme.textMuted, fontSize: 16, fontWeight: 'bold' }}>Proibido Viajar</Text>
-            </View>
-          )
-        )}
+        ) : currentTrip ? (
+          <TouchableOpacity style={styles.button} onPress={handleStartTrip} activeOpacity={0.8}>
+            <Navigation color={theme.background} size={18} style={{ marginRight: 8 }} />
+            <Text style={styles.buttonText}>Iniciar Corrida</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
-      {/* IoT Card */}
-      <Text style={styles.sectionTitle}>Status do Veículo</Text>
-      
-      {user?.trucks && user.trucks.length > 0 && isTripActive ? (
-        <TouchableOpacity
-          style={[styles.iotCard, { borderColor: theme.border }]}
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate('Camera', { cameraId: user.trucks![0].camera?.id })}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-            <Camera color={theme.text} size={20} />
-            <View style={styles.iotTextContainer}>
-              <Text style={styles.iotTitle}>Câmera da Caçamba</Text>
-              <Text style={styles.iotSubtitle}>Toque para ver a câmera em tempo real</Text>
+      {/* Status da Carga via IA */}
+      <Text style={styles.sectionTitle}>Visão Computacional & Câmera IoT</Text>
+      <TouchableOpacity
+        style={[styles.iotCard, { borderColor: theme.primary, borderWidth: 1 }]}
+        activeOpacity={0.85}
+        onPress={() => navigation.navigate('Camera', { cameraId: user?.trucks?.[0]?.camera?.id || 'demo' })}
+      >
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Camera color={theme.primary} size={20} />
+              <Text style={styles.iotTitle}>Câmera da Caçamba (IA)</Text>
             </View>
+            <Text style={{ color: theme.primary, fontWeight: 'bold', fontSize: 13 }}>
+              {lastCargo ? `${lastCargo.occupancyPercentage}% ocupação` : 'Inspecionar →'}
+            </Text>
           </View>
-        </TouchableOpacity>
-      ) : (
-        <View style={[styles.iotCard, { opacity: 0.5 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-            <Camera color={theme.textMuted} size={20} />
-            <View style={styles.iotTextContainer}>
-              <Text style={styles.iotTitle}>{!isTripActive && user?.trucks?.length ? 'Câmera Bloqueada' : 'Sem Câmera/Veículo'}</Text>
-              <Text style={styles.iotSubtitle}>{!isTripActive && user?.trucks?.length ? 'Inicie uma viagem para acessar' : 'Você não tem um caminhão associado'}</Text>
+          {lastCargo && (
+            <View style={{ marginTop: 10 }}>
+              <View style={{ height: 6, backgroundColor: theme.surfaceHighlight, borderRadius: 4, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    width: `${Math.min(100, lastCargo.occupancyPercentage)}%`,
+                    height: '100%',
+                    backgroundColor: theme.primary,
+                  }}
+                />
+              </View>
+              <Text style={[styles.iotSubtitle, { marginTop: 6 }]}>
+                Confiança: {Math.round(lastCargo.confidence * 100)}% • Toque para capturar nova foto
+              </Text>
             </View>
-          </View>
+          )}
+          {!lastCargo && (
+            <Text style={[styles.iotSubtitle, { marginTop: 6 }]}>
+              Toque para abrir a inspeção de carga por IA em tempo real
+            </Text>
+          )}
         </View>
+      </TouchableOpacity>
+
+      {/* Últimos Alertas */}
+      {recentAlerts.length > 0 && (
+        <>
+          <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Últimos Alertas</Text>
+          <View style={styles.historyCard}>
+            {recentAlerts.map((alert, idx) => (
+              <React.Fragment key={alert.id || idx}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8 }}>
+                  {alert.type === 'danger' ? (
+                    <AlertTriangle color={theme.status.danger} size={18} />
+                  ) : (
+                    <Activity color={theme.primary} size={18} />
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: theme.text, fontWeight: 'bold', fontSize: 13 }}>{alert.title}</Text>
+                    <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 2 }} numberOfLines={2}>
+                      {alert.message}
+                    </Text>
+                  </View>
+                </View>
+                {idx < recentAlerts.length - 1 && <View style={styles.divider} />}
+              </React.Fragment>
+            ))}
+          </View>
+        </>
       )}
 
-      <Text style={[styles.sectionTitle, { marginTop: 32 }]}>Últimas Viagens</Text>
+      <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Últimas Viagens</Text>
       <View style={styles.historyCard}>
         {pastTrips.length === 0 ? (
           <View style={{ paddingVertical: 16 }}>
             <Text style={{ color: theme.textMuted }}>Nenhuma viagem concluída ainda.</Text>
           </View>
         ) : (
-          pastTrips.map((trip, idx) => (
+          pastTrips.slice(0, 4).map((trip, idx) => (
             <React.Fragment key={trip.id}>
               <View style={styles.historyRow}>
                 <View>
-                  <Text style={styles.historyDest}>{trip.origin.split(',')[0]} → {trip.destination.split(',')[0]}</Text>
-                  <Text style={styles.historyDate}>{new Date(trip.createdAt).toLocaleDateString()} - {trip.truck?.plate || 'S/N'}</Text>
+                  <Text style={styles.historyDest}>
+                    {trip.origin.split(',')[0]} → {trip.destination.split(',')[0]}
+                  </Text>
+                  <Text style={styles.historyDate}>
+                    {new Date(trip.createdAt).toLocaleDateString()} • {trip.truck?.plate || 'S/N'}
+                  </Text>
                 </View>
                 <Text style={trip.status === 'COMPLETED' ? styles.historyStatusOk : styles.historyStatusWarn}>
-                  {trip.status === 'COMPLETED' ? 'Concluída' : 'Cancelada'}
+                  {trip.status === 'COMPLETED' ? 'Concluída' : trip.status}
                 </Text>
               </View>
-              {idx < pastTrips.length - 1 && <View style={styles.divider} />}
+              {idx < Math.min(pastTrips.length, 4) - 1 && <View style={styles.divider} />}
             </React.Fragment>
           ))
         )}
@@ -140,4 +222,3 @@ export default function DashboardScreen({ navigation }: any) {
     </ScrollView>
   );
 }
-

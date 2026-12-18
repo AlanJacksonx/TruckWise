@@ -10,14 +10,18 @@ export class TripsService {
       orderBy: { createdAt: 'desc' },
       include: {
         driver: true,
-        truck: true,
+        truck: { include: { camera: true } },
         locations: {
           orderBy: { timestamp: 'desc' },
-          take: 5,
+          take: 8,
         },
         cargos: {
           orderBy: { createdAt: 'desc' },
-          take: 3,
+          take: 5,
+        },
+        alerts: {
+          orderBy: { createdAt: 'desc' },
+          take: 5,
         },
       },
     });

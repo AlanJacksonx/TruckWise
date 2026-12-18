@@ -27,11 +27,16 @@ export const TripProvider: React.FC<{children: React.ReactNode}> = ({ children }
       setIsLoading(true);
       const data = await apiFetch('/trips');
       if (data && Array.isArray(data)) {
-        const pending = data.find((t: any) => t.status === 'PENDING' || t.status === 'IN_PROGRESS');
-        const completed = data.filter((t: any) => t.status === 'COMPLETED' || t.status === 'CANCELLED');
-        
-        setCurrentTrip(pending || null);
-        setIsTripActive(pending?.status === 'IN_PROGRESS');
+        const myTrips = user.role === 'DRIVER' ? data.filter((t: any) => t.driverId === user.id) : data;
+        const pool = myTrips.length > 0 ? myTrips : data;
+        const active =
+          pool.find((t: any) => t.status === 'IN_PROGRESS') ||
+          pool.find((t: any) => t.status === 'DELAYED') ||
+          pool.find((t: any) => t.status === 'PENDING');
+        const completed = pool.filter((t: any) => t.status === 'COMPLETED' || t.status === 'CANCELLED');
+
+        setCurrentTrip(active || null);
+        setIsTripActive(active?.status === 'IN_PROGRESS' || active?.status === 'DELAYED');
         setPastTrips(completed);
       }
     } catch (error) {
