@@ -4,7 +4,7 @@ import { apiFetch } from '../services/api';
 
 type Theme = 'dark' | 'light';
 
-interface User {
+export interface User {
   id: string;
   name: string;
   email: string;
@@ -12,10 +12,12 @@ interface User {
   trucks?: Array<{
     id: string;
     plate: string;
+    model?: string;
     camera?: {
       id: string;
+      name?: string;
       ipAddress: string;
-    }
+    };
   }>;
 }
 
@@ -29,7 +31,7 @@ interface AuthContextData {
   user: User | null;
   preferences: Preferences;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   updatePreferences: (newPrefs: Partial<Preferences>) => Promise<void>;
 }
@@ -37,12 +39,12 @@ interface AuthContextData {
 const defaultPreferences: Preferences = {
   theme: 'dark',
   autoNavigation: true,
-  pushNotifications: true
+  pushNotifications: true,
 };
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
 
-export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,13 +57,13 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
     try {
       const [storagedUser, storagedPreferences] = await Promise.all([
         AsyncStorage.getItem('@TruckWise:user'),
-        AsyncStorage.getItem('@TruckWise:preferences')
+        AsyncStorage.getItem('@TruckWise:preferences'),
       ]);
 
       if (storagedUser) {
         setUser(JSON.parse(storagedUser));
       }
-      
+
       if (storagedPreferences) {
         setPreferences({ ...defaultPreferences, ...JSON.parse(storagedPreferences) });
       }
@@ -72,22 +74,19 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({ children }
     }
   }
 
-  async function login(email: string, password: string) {
-    try {
-      const response = await apiFetch('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password })
-      });
-      
-      if (response && response.user) {
-        setUser(response.user);
-        await AsyncStorage.setItem('@TruckWise:user', JSON.stringify(response.user));
-      } else {
-        throw new Error('Credenciais inválidas');
-      }
-    } catch (error) {
-      throw error;
+  async function login(email: string, password: string): Promise<User> {
+    const response = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (response && response.user) {
+      setUser(response.user);
+      await AsyncStorage.setItem('@TruckWise:user', JSON.stringify(response.user));
+      return response.user;
     }
+
+    throw new Error('Credenciais inválidas');
   }
 
   async function logout() {

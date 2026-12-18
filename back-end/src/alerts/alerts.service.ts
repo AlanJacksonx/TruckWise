@@ -1,14 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class AlertsService {
-  private prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async getAlerts() {
     return this.prisma.alert.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { trip: true },
+      include: {
+        trip: {
+          include: {
+            driver: true,
+            truck: true,
+          },
+        },
+      },
     });
   }
 

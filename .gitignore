@@ -1,3 +1,44 @@
+# Environment & Nix
 shell.nix
 .direnv
 .envrc
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Local SQLite databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+back-end/prisma/dev.db
+back-end/prisma/dev.db-journal
+
+# Builds & caches
+dist/
+**/dist/
+build/
+.expo/
+**/.expo/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Python / AI
+__pycache__/
+**/__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Hardware build artifacts
+hardware/.pio/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log

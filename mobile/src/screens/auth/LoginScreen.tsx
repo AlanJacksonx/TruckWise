@@ -1,15 +1,24 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { themes } from '../../theme/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { getLoginStyles } from '../../styles/auth/LoginStyles';
 import { Mail, Lock, Truck, ArrowRight } from 'lucide-react-native';
-import { apiFetch } from '../../services/api';
 
 export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { login: contextLogin, preferences } = useAuth();
   const theme = themes[preferences?.theme || 'dark'];
@@ -18,40 +27,33 @@ export default function LoginScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
 
   const handleLogin = async () => {
+    setErrorMsg(null);
     if (!email || !password) {
-      Alert.alert('Atenção', 'Por favor, preencha todos os campos.');
+      const msg = 'Por favor, preencha e-mail e senha.';
+      setErrorMsg(msg);
+      if (Platform.OS !== 'web') Alert.alert('Atenção', msg);
       return;
     }
 
     setIsLoading(true);
     try {
-      // Usar a função de login do AuthContext em vez do fetch direto
-      await contextLogin(email, password);
-      // Se não lançou erro, conseguimos pegar a role. 
-      // Mas o contextLogin não retorna a resposta. 
-      // Então temos que fazer a verificação para redirecionamento.
-      const response = await apiFetch('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password })
-      });
-
-      if (response && response.success) {
-        if (response.user.role === 'ADMIN') {
-          navigation.replace('AdminTabs');
-        } else {
-          navigation.replace('DriverTabs');
-        }
+      const loggedUser = await contextLogin(email.trim(), password);
+      if (loggedUser.role === 'ADMIN') {
+        navigation.replace('AdminTabs');
       } else {
-        Alert.alert('Erro', 'Credenciais inválidas.');
+        navigation.replace('DriverTabs');
       }
-    } catch (error) {
-      Alert.alert('Erro', 'Não foi possível conectar ao servidor.');
+    } catch (error: any) {
+      const msg = error?.message || 'Não foi possível conectar ao servidor.';
+      setErrorMsg(msg);
+      if (Platform.OS !== 'web') Alert.alert('Erro', msg);
     } finally {
       setIsLoading(false);
     }
   };
 
   const fillMock = (type: 'driver' | 'admin') => {
+    setErrorMsg(null);
     if (type === 'driver') {
       setEmail('motorista@truckwise.com');
       setPassword('123');
@@ -73,7 +75,7 @@ export default function LoginScreen({ navigation }: any) {
               <Truck color={theme.background} size={36} />
             </View>
             <Text style={styles.title}>TruckWise</Text>
-            <Text style={styles.subtitle}>Gestão de frota conectada.</Text>
+            <Text style={styles.subtitle}>App do Motorista • IA & Telemetria</Text>
           </View>
 
           <View style={styles.formContainer}>
@@ -101,6 +103,23 @@ export default function LoginScreen({ navigation }: any) {
                 onChangeText={setPassword}
               />
             </View>
+
+            {errorMsg && (
+              <View
+                style={{
+                  backgroundColor: 'rgba(247, 90, 104, 0.14)',
+                  borderColor: 'rgba(247, 90, 104, 0.4)',
+                  borderWidth: 1,
+                  borderRadius: 10,
+                  padding: 12,
+                  marginBottom: 14,
+                }}
+              >
+                <Text style={{ color: theme.status.danger, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
+                  {errorMsg}
+                </Text>
+              </View>
+            )}
 
             <TouchableOpacity
               style={styles.button}
@@ -134,4 +153,3 @@ export default function LoginScreen({ navigation }: any) {
     </View>
   );
 }
-

@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -13,7 +13,7 @@ model User {
   email     String   @unique
   password  String
   name      String
-  role      Role     @default(DRIVER)
+  role      String   @default("DRIVER") // ADMIN | DRIVER
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   trucks    Truck[]
@@ -23,18 +23,13 @@ model User {
   drivers   User[]   @relation("ManagerToDriver")
 }
 
-enum Role {
-  ADMIN
-  DRIVER
-}
-
 model Truck {
   id        String   @id @default(uuid())
   plate     String   @unique
   model     String
   year      Int
   capacity  Float
-  status    TruckStatus @default(AVAILABLE)
+  status    String   @default("AVAILABLE") // AVAILABLE | IN_USE | MAINTENANCE
   userId    String?
   user      User?    @relation(fields: [userId], references: [id])
   trips     Trip[]
@@ -52,37 +47,23 @@ model Camera {
   createdAt DateTime @default(now())
 }
 
-enum TruckStatus {
-  AVAILABLE
-  IN_USE
-  MAINTENANCE
-}
-
 model Trip {
-  id           String      @id @default(uuid())
-  origin       String
-  destination  String
-  status       TripStatus  @default(PENDING)
-  packagesRemaining Int    @default(1)
-  truckId      String
-  truck        Truck       @relation(fields: [truckId], references: [id])
-  driverId     String
-  driver       User        @relation(fields: [driverId], references: [id])
-  locations    Location[]
-  cargos       Cargo[]
-  alerts       Alert[]
-  startedAt    DateTime?
-  completedAt  DateTime?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-}
-
-enum TripStatus {
-  PENDING
-  IN_PROGRESS
-  COMPLETED
-  DELAYED
-  CANCELLED
+  id                String     @id @default(uuid())
+  origin            String
+  destination       String
+  status            String     @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED | DELAYED | CANCELLED
+  packagesRemaining Int        @default(1)
+  truckId           String
+  truck             Truck      @relation(fields: [truckId], references: [id])
+  driverId          String
+  driver            User       @relation(fields: [driverId], references: [id])
+  locations         Location[]
+  cargos            Cargo[]
+  alerts            Alert[]
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 }
 
 model Location {
@@ -109,12 +90,12 @@ model Cargo {
 }
 
 model Alert {
-  id        String    @id @default(uuid())
-  type      String    // danger, warning, info, success
+  id        String   @id @default(uuid())
+  type      String   // danger, warning, info, success
   title     String
   message   String
   tripId    String?
-  trip      Trip?     @relation(fields: [tripId], references: [id])
-  isRead    Boolean   @default(false)
-  createdAt DateTime  @default(now())
+  trip      Trip?    @relation(fields: [tripId], references: [id])
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 }

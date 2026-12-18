@@ -1,10 +1,16 @@
 import axios from 'axios';
 
-// Usar VITE_API_URL ou fallback para local
-export const API_URL = import.meta.env.VITE_API_URL || 'http://10.48.8.4:3000/api';
+const defaultOrigin =
+  typeof window !== 'undefined' && window.location.hostname
+    ? `http://${window.location.hostname}:3000`
+    : 'http://localhost:3000';
+
+export const API_URL = import.meta.env.VITE_API_URL || `${defaultOrigin}/api`;
+export const AUTH_URL = import.meta.env.VITE_AUTH_URL || `${defaultOrigin}/auth`;
 
 export const api = axios.create({
   baseURL: API_URL,
+  timeout: 10000,
 });
 
 export const setAuthToken = (token: string | null) => {

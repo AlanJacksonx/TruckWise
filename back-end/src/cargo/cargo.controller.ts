@@ -7,6 +7,11 @@ import { ScanCargoDto } from './dto/scan-cargo.dto';
 export class CargoController {
   constructor(private readonly cargoService: CargoService) {}
 
+  @Get('stats')
+  async getStats() {
+    return this.cargoService.getStats();
+  }
+
   @Post('scan')
   @UseInterceptors(FileInterceptor('file'))
   async scanCargo(
